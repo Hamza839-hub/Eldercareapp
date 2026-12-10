@@ -74,6 +74,7 @@ export function LiveView({ seniorId, canShare }: { seniorId: string; canShare: b
       <TileMap
         height={MAP_HEIGHT + 60}
         routeBetween={routeIds}
+        googleTo={activeTrip?.destination ?? people.find((person) => person.role === 'senior') ?? null}
         pins={[
           ...people.map((person: LivePerson) => ({ id: `${person.role}:${person.id}`, lat: person.lat, lng: person.lng, label: initial(person.name), color: ROLE_COLOR[person.role] })),
           ...destinations.map((place, index) => ({ id: `dest-${index}`, lat: place.lat, lng: place.lng, label: 'DEST', color: colors.navy })),

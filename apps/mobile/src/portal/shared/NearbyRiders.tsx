@@ -67,6 +67,7 @@ export function NearbyRiders({ seniorId }: { seniorId: string }) {
         <>
           <TileMap
             height={MAP_SIZE}
+            googleTo={origin}
             style={{ marginVertical: 8 }}
             pins={[
               { id: 'senior', lat: origin.lat, lng: origin.lng, label: 'Senior', color: colors.senior },

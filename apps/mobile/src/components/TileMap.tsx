@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Image, PanResponder, StyleSheet, Text, TouchableOpacity, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, Linking, PanResponder, StyleSheet, Text, TouchableOpacity, View, type StyleProp, type ViewStyle } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { colors } from '../styles';
 
@@ -28,6 +28,7 @@ export function TileMap({
   routeBetween,
   onRoute,
   fitZoom = 17,
+  googleTo,
 }: {
   pins: MapPin[];
   height?: number;
@@ -37,6 +38,8 @@ export function TileMap({
   routeBetween?: [string, string];
   onRoute?: (info: RouteInfo | null) => void;
   fitZoom?: number;
+  /** Where the Google Maps button goes. Defaults to the route's end, or the only pin. */
+  googleTo?: { lat: number; lng: number } | null;
 }) {
   const [width, setWidth] = useState(0);
   const [view, setView] = useState<{ z: number; cx: number; cy: number } | null>(null);
@@ -131,6 +134,13 @@ export function TileMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeKey]);
 
+  const target = googleTo !== undefined ? googleTo : b ?? (pins.length === 1 ? pins[0] : null);
+  const openGoogle = () => {
+    if (!target) return;
+    const origin = a ? `&origin=${a.lat},${a.lng}` : '';
+    void Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${target.lat},${target.lng}${origin}`);
+  };
+
   const cx = view ? view.cx - drag.x : 0;
   const cy = view ? view.cy - drag.y : 0;
   const z = view?.z ?? MIN_Z;
@@ -182,6 +192,12 @@ export function TileMap({
         <View style={styles.empty}>{empty}</View>
       ) : (
         <>
+          {target ? (
+            <TouchableOpacity style={styles.google} onPress={openGoogle} accessibilityRole="link" accessibilityLabel="Open in Google Maps">
+              <MaterialIcons name="open-in-new" size={16} color={colors.blue} />
+              <Text style={styles.googleText}>Google Maps</Text>
+            </TouchableOpacity>
+          ) : null}
           <View style={styles.controls}>
             <TouchableOpacity style={styles.ctl} onPress={() => zoomBy(1)} accessibilityRole="button" accessibilityLabel="Zoom in"><MaterialIcons name="add" size={24} color={colors.text} /></TouchableOpacity>
             <TouchableOpacity style={styles.ctl} onPress={() => zoomBy(-1)} accessibilityRole="button" accessibilityLabel="Zoom out"><MaterialIcons name="remove" size={24} color={colors.text} /></TouchableOpacity>
@@ -199,6 +215,8 @@ const styles = StyleSheet.create({
   pin: { position: 'absolute', width: 44, height: 44, borderRadius: 22, borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   pinText: { color: '#fff', fontSize: 11, fontWeight: '800' },
   empty: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', padding: 20, gap: 8 },
+  google: { position: 'absolute', left: 8, top: 8, height: 40, paddingHorizontal: 12, borderRadius: 20, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 6, shadowColor: '#0F172A', shadowOpacity: 0.15, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
+  googleText: { fontSize: 13, fontWeight: '800', color: colors.blue },
   controls: { position: 'absolute', right: 8, top: 8, gap: 6 },
   ctl: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', shadowColor: '#0F172A', shadowOpacity: 0.15, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
   attrib: { position: 'absolute', left: 6, bottom: 4, fontSize: 10, color: colors.body, backgroundColor: 'rgba(255,255,255,0.8)', paddingHorizontal: 4, borderRadius: 4 },

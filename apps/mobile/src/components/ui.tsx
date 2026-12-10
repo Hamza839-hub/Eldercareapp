@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.card, borderRadius: radius.card, padding: spacing.md, marginBottom: spacing.md, borderWidth: 1, borderColor: colors.border, shadowColor: colors.navy, shadowOpacity: 0.05, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
   button: { paddingVertical: 12, paddingHorizontal: spacing.md + 4, borderRadius: radius.button, borderWidth: 1, alignItems: 'center', marginTop: spacing.sm, minHeight: target.button, justifyContent: 'center' },
   buttonText: { fontWeight: '700', fontSize: 15 },
-  badge: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 999, alignSelf: 'flex-start' },
+  badge: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 999, alignSelf: 'flex-start', flexShrink: 0, maxWidth: '55%' },
   badgeText: { fontSize: 12, fontWeight: '700' },
   avatar: { alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: '#fff', fontWeight: '800' },

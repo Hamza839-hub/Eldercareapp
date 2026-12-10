@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import type { ConciergeRequest } from '@eldercare/shared';
 import type { Rider } from '@eldercare/shared';
@@ -44,6 +44,9 @@ const JOB_STATUS: Record<string, string> = {
   RECEIPT_PENDING_VERIFY: 'At the door',
   PAYMENT_CAPTURING: 'Finishing up',
   CLOSED_COMPLETED: 'Done',
+  CANCELED_REFUNDED: 'Canceled',
+  DRAFT_PENDING_APPROVAL: 'Waiting for approval',
+  HOLD_AUTHORIZED: 'Approved',
 };
 
 export function RiderJobsScreen() {
@@ -133,15 +136,15 @@ export function RiderJobsScreen() {
       {myJobs.length === 0 ? <Card><EmptyState icon="work-outline" title="No jobs right now" hint="New errands from your care teams show up here as soon as they are sent to you." /></Card> : null}
       {myJobs.map((item) => (
         <Card key={item.id}>
-          <View style={styles.rowBetween}>
-            <Text style={styles.strong}>{item.title}</Text>
-            <Badge label={item.status === 'RIDER_ASSIGNED' && !item.riderAccepted ? 'New job' : JOB_STATUS[item.status] ?? item.status} tone={item.status === 'CLOSED_COMPLETED' ? 'green' : 'blue'} />
+          <View style={styles.jobHead}>
+            <Text style={[styles.strong, styles.jobTitle]}>{item.title}</Text>
+            <Badge label={item.status === 'RIDER_ASSIGNED' && !item.riderAccepted ? 'New job' : JOB_STATUS[item.status] ?? item.status} tone={item.status === 'CLOSED_COMPLETED' ? 'green' : item.status === 'CANCELED_REFUNDED' ? 'neutral' : 'blue'} />
           </View>
           <Text style={styles.hint}>{(KIND[item.type] ?? KIND.errand).how}</Text>
           <Text style={styles.hint}>Budget ${item.estimatedAmount.toFixed(2)} · {item.createdAt}</Text>
           {item.priceChange?.status === 'pending' ? <Text style={styles.hint}>Waiting for the caregiver to answer your new total of ${item.priceChange.amount.toFixed(2)}.</Text> : null}
           {item.priceChange?.status === 'declined' ? <Text style={styles.hint}>The caregiver declined the new total. Keep to the budget.</Text> : null}
-          <View style={styles.row}>
+          <View style={styles.jobActions}>
             {item.status === 'RIDER_ASSIGNED' && !item.riderAccepted ? (
               <>
                 <SlideToConfirm title="Slide to accept job" tone="success" onConfirm={() => void call('POST', `/concierge/requests/${item.id}/rider-accept`, {}, (draft) => {
@@ -166,13 +169,14 @@ export function RiderJobsScreen() {
               <MaterialIcons name="close" size={20} color={colors.muted} />
             </TouchableOpacity>
             {request ? (
-              <>
+              <ScrollView contentContainerStyle={styles.modalBody} showsVerticalScrollIndicator={false}>
                 <Text style={styles.modalTitle}>{request.title}</Text>
                 <Badge label={JOB_STATUS[request.status] ?? request.status} tone="blue" />
-                <Text style={styles.hint}>{request.description}</Text>
-                <Reach senior={data.seniors.find((entry) => entry.id === request.seniorId)} />
-                <View style={styles.row}>
-                  <MessageButton role="senior" seniorId={request.seniorId} onOpened={() => setSelected(null)} />
+                <Text style={[styles.hint, styles.modalGap]}>{request.description}</Text>
+                <View style={styles.modalGap}>
+                  <Reach senior={data.seniors.find((entry) => entry.id === request.seniorId)} />
+                </View>
+                <View style={[styles.row, styles.modalGap]}>
                   <MessageButton role="caregiver" seniorId={request.seniorId} onOpened={() => setSelected(null)} />
                 </View>
                 {request.status === 'FULFILLMENT_IN_PROGRESS' && request.priceChange?.status !== 'pending' ? (
@@ -200,14 +204,14 @@ export function RiderJobsScreen() {
                     <Button title="Verify PIN & complete" onPress={() => verifyPin(request)} />
                   </>
                 ) : null}
-                <SectionTitle title="Timeline" />
+                <View style={{ marginTop: 16 }}><SectionTitle title="Timeline" /></View>
                 {request.timeline.map((entry, index) => (
                   <View key={`${entry.state}-${index}`} style={styles.timelineRow}>
                     <Text style={styles.strong}>{entry.state.replaceAll('_', ' ')}</Text>
                     <Text style={styles.hint}>{entry.note} · {entry.at}</Text>
                   </View>
                 ))}
-              </>
+              </ScrollView>
             ) : null}
           </View>
         </View>
@@ -221,7 +225,7 @@ export function RiderMapScreen() {
   const { data } = useMobile();
   const fix = useLatestFix();
   const rider = data.riders.find((item) => item.id === RIDER_ID) ?? NO_RIDER;
-  const active = data.requests.find((item) => item.riderId === RIDER_ID && item.status !== 'CLOSED_COMPLETED');
+  const active = data.requests.find((item) => item.riderId === RIDER_ID && item.status !== 'CLOSED_COMPLETED' && item.status !== 'CANCELED_REFUNDED');
   const incident = data.incidents.find((item) => item.riderId === RIDER_ID && !item.resolvedAt);
   const jobSeniorId = incident?.seniorId ?? active?.seniorId;
   const senior = data.seniors.find((item) => item.id === jobSeniorId);
@@ -253,9 +257,9 @@ export function RiderMapScreen() {
         {destination && senior ? ` · Destination: ${senior.name}` : ' · No destination until a job or SOS is assigned'}
       </Text>
       <Card>
-        <View style={styles.rowBetween}>
-          <Text style={styles.strong}>{active?.title ?? incident?.reason ?? 'No active assignment'}</Text>
-          {active ? <Badge label={active.status} tone="blue" /> : null}
+        <View style={styles.jobHead}>
+          <Text style={[styles.strong, styles.jobTitle]}>{active?.title ?? incident?.reason ?? 'No active assignment'}</Text>
+          {active ? <Badge label={JOB_STATUS[active.status] ?? active.status} tone="blue" /> : null}
         </View>
         <Text style={styles.hint}>
           {km !== null && minutes !== null
@@ -363,6 +367,9 @@ export function RiderProfileScreen() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  jobHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  jobTitle: { flex: 1, flexShrink: 1 },
+  jobActions: { alignSelf: 'stretch', marginTop: 4 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   rowBetweenSpaced: { marginTop: 12 },
   strong: { fontSize: 16, fontWeight: '800', color: colors.text },
@@ -370,7 +377,9 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(16,42,67,0.45)', justifyContent: 'center', padding: 18 },
   modal: { backgroundColor: '#fff', borderRadius: 16, padding: 18, maxHeight: '85%' },
   close: { alignSelf: 'flex-end' },
-  modalTitle: { fontSize: 18, fontWeight: '800', color: colors.text, marginBottom: 8 },
+  modalTitle: { fontSize: 18, fontWeight: '800', color: colors.text, marginBottom: 12 },
+  modalBody: { paddingBottom: 12, gap: 4 },
+  modalGap: { marginTop: 12, marginBottom: 4 },
   timelineRow: { borderLeftWidth: 2, borderLeftColor: colors.blue, paddingLeft: 10, marginBottom: 12 },
   mapEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24 },
   map: { height: 300, borderRadius: 14, backgroundColor: '#e9f0f4', marginBottom: 12, position: 'relative', overflow: 'hidden' },
