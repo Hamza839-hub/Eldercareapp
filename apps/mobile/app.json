@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "ElderCare",
+    "slug": "eldercare",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "eldercare",
+    "platforms": ["ios", "android", "web"],
+    "ios": { "supportsTablet": true },
+    "android": {},
+    "web": { "bundler": "metro" },
+    "plugins": [
+      [
+        "expo-notifications",
+        { "color": "#1d5fa8" }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "ElderCare shares your location with your caregivers and dispatch during an emergency.",
+          "locationWhenInUsePermission": "ElderCare shares your location with your caregivers and dispatch."
+        }
+      ]
+    ]
+  }
+}

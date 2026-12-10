@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.expo/
+*.tsbuildinfo
+.env
+.DS_Store
+
+# Local database and secrets
+apps/server/data/
+apps/server/.env
+
+# Local backups and personal Claude settings
+apps/server/data-*/
+.claude/settings.local.json
+removed-mobile-backup*/
+*.log

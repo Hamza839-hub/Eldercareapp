@@ -1,0 +1,38 @@
+import { StyleSheet, Text, View } from 'react-native';
+import type { DmRole } from '@eldercare/shared';
+import { colors } from '../styles';
+
+export const DM_ROLE_LABEL: Record<DmRole, string> = { senior: 'Senior', caregiver: 'Caregiver', rider: 'Rider' };
+const TINT: Record<DmRole, { bg: string; fg: string }> = {
+  caregiver: { bg: '#e6f0fa', fg: '#174f8e' },
+  senior: { bg: '#e3f4ec', fg: '#0f5039' },
+  rider: { bg: '#f0eafb', fg: '#4b2a8a' },
+};
+
+/** A small role label next to a name. */
+export function RoleTag({ role }: { role: DmRole }) {
+  return (
+    <View style={[styles.tag, { backgroundColor: TINT[role].bg }]}>
+      <Text style={[styles.tagText, { color: TINT[role].fg }]}>{DM_ROLE_LABEL[role]}</Text>
+    </View>
+  );
+}
+
+/** The dot shown on a person: green when online. */
+export function OnlineDot({ online }: { online: boolean }) {
+  return <View style={[styles.dot, { backgroundColor: online ? '#22a06b' : '#c4c9d1' }]} accessibilityLabel={online ? 'Online' : 'Offline'} />;
+}
+
+/** Time for today's messages, short date for older ones. */
+export function shortTime(iso: string): string {
+  const date = new Date(iso);
+  const now = new Date();
+  if (date.toDateString() === now.toDateString()) return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+
+const styles = StyleSheet.create({
+  tag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
+  tagText: { fontSize: 12, fontWeight: '700' },
+  dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5, borderColor: colors.card },
+});

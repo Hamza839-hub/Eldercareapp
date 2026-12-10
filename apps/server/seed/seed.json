@@ -1,0 +1,114 @@
+{
+  "_comment": "Demo data for every role. Run `npm run db:seed` from apps/server. Records are added by id and accounts by email, so running it again changes nothing that already exists. Passwords here are demo passwords: change them before any real use.",
+  "servicePrices": {
+    "errand": 40,
+    "grocery": 60,
+    "ride": 35
+  },
+  "accounts": [
+    { "name": "Platform Admin", "email": "admin@eldercare.test", "password": "Admin-2026!", "role": "admin" },
+
+    { "name": "Daniel Carter", "email": "primary@eldercare.test", "password": "Primary-2026!", "role": "payer",
+      "memberships": [{ "seniorId": "senior-margaret", "circleRole": "primary" }] },
+    { "name": "Nora Ellis", "email": "approver@eldercare.test", "password": "Approver-2026!", "role": "approver",
+      "memberships": [{ "seniorId": "senior-margaret", "circleRole": "approver" }] },
+    { "name": "Grace Okafor", "email": "caregiver@eldercare.test", "password": "Caregiver-2026!", "role": "caregiver",
+      "memberships": [{ "seniorId": "senior-margaret", "circleRole": "active_caregiver" }] },
+    { "name": "Tom Ellis", "email": "family@eldercare.test", "password": "Family-2026!", "role": "viewer",
+      "memberships": [{ "seniorId": "senior-margaret", "circleRole": "family", "isBackupSos": true }] },
+    { "name": "Dr. Priya Shah", "email": "provider@eldercare.test", "password": "Provider-2026!", "role": "viewer",
+      "memberships": [{ "seniorId": "senior-margaret", "circleRole": "provider" }] },
+    { "name": "Margaret Ellis", "email": "senior@eldercare.test", "password": "Senior-2026!", "role": "senior",
+      "seniorIds": ["senior-margaret"] },
+
+    { "name": "Sarah Brooks", "email": "primary2@eldercare.test", "password": "Primary2-2026!", "role": "payer",
+      "memberships": [{ "seniorId": "senior-harold", "circleRole": "primary" }, { "seniorId": "senior-margaret", "circleRole": "family", "isBackupSos": false }] },
+    { "name": "Lucas Moreno", "email": "caregiver2@eldercare.test", "password": "Caregiver2-2026!", "role": "caregiver",
+      "memberships": [{ "seniorId": "senior-harold", "circleRole": "active_caregiver" }] },
+    { "name": "Harold Brooks", "email": "senior2@eldercare.test", "password": "Senior2-2026!", "role": "senior",
+      "seniorIds": ["senior-harold"] },
+
+    { "name": "Marcus Lee", "email": "rider@eldercare.test", "password": "Rider-2026!", "role": "rider", "riderId": "rider-marcus" },
+    { "name": "Ana Torres", "email": "rider2@eldercare.test", "password": "Rider2-2026!", "role": "rider", "riderId": "rider-ana" }
+  ],
+  "state": {
+    "seniors": [
+      {
+        "id": "senior-margaret",
+        "name": "Margaret Ellis",
+        "relation": "Mother",
+        "initials": "ME",
+        "avatarColor": "#7a5af8",
+        "age": 81,
+        "location": "Home, 14 Alder Street",
+        "battery": null,
+        "lastSeen": "Today",
+        "bloodType": "O+",
+        "allergies": ["Penicillin"],
+        "physician": "Dr. Priya Shah",
+        "conditions": ["Hypertension", "Type 2 diabetes"],
+        "emergencyContacts": [
+          { "id": "contact-1", "name": "Daniel Carter", "relation": "Son", "phone": "+1 415 555 0101", "primary": true },
+          { "id": "contact-2", "name": "Tom Ellis", "relation": "Nephew", "phone": "+1 415 555 0102" }
+        ],
+        "riderIds": ["rider-marcus"],
+        "home": { "lat": 37.7749, "lng": -122.4194, "radiusM": 150 }
+      },
+      {
+        "id": "senior-harold",
+        "name": "Harold Brooks",
+        "relation": "Father",
+        "initials": "HB",
+        "avatarColor": "#0f9d58",
+        "age": 84,
+        "location": "Home, 9 Pine Road",
+        "battery": null,
+        "lastSeen": "Today",
+        "bloodType": "A-",
+        "allergies": [],
+        "physician": "Dr. Marco Vidal",
+        "conditions": ["Arthritis"],
+        "emergencyContacts": [
+          { "id": "contact-3", "name": "Sarah Brooks", "relation": "Daughter", "phone": "+1 415 555 0201", "primary": true }
+        ],
+        "riderIds": [],
+        "home": { "lat": 37.7855, "lng": -122.4090, "radiusM": 150 }
+      }
+    ],
+    "riders": [
+      { "id": "rider-marcus", "name": "Marcus Lee", "initials": "ML", "phone": "+1 415 555 0301", "status": "online", "clearanceLimit": 500, "clearanceStatus": "cleared", "rating": 4.9, "jobsCompleted": 128, "lat": 37.7760, "lng": -122.4180 },
+      { "id": "rider-ana", "name": "Ana Torres", "initials": "AT", "phone": "+1 415 555 0302", "status": "online", "clearanceLimit": 500, "clearanceStatus": "cleared", "rating": 4.8, "jobsCompleted": 96, "lat": 37.7900, "lng": -122.4000 }
+    ],
+    "medications": [
+      {
+        "id": "med-seed-1", "seniorId": "senior-margaret", "name": "Lisinopril", "dose": "10 mg", "strength": "10 mg", "form": "Tablet",
+        "purpose": "Blood pressure", "instructions": "For Blood pressure.", "schedule": "Daily · 8:00 AM", "time": "8:00 AM",
+        "status": "pending", "lifecycle": "active", "reminderTimes": ["08:00"], "doseSteps": [], "history": []
+      },
+      {
+        "id": "med-seed-2", "seniorId": "senior-margaret", "name": "Metformin", "dose": "500 mg", "strength": "500 mg", "form": "Tablet",
+        "purpose": "Blood sugar", "instructions": "For Blood sugar.", "schedule": "Daily · 8:00 AM, 6:00 PM", "time": "8:00 AM",
+        "status": "pending", "lifecycle": "active", "reminderTimes": ["08:00", "18:00"], "doseSteps": [], "history": []
+      }
+    ],
+    "doctors": [
+      { "id": "doctor-seed-1", "seniorId": "senior-margaret", "name": "Dr. Priya Shah", "specialty": "Primary care", "clinic": "Bay Family Clinic", "phone": "+1 415 555 0401", "note": "" }
+    ],
+    "vitals": [
+      { "id": "vital-seed-1", "seniorId": "senior-margaret", "metric": "bloodPressure", "date": "Yesterday, 8:15 AM", "value": 132, "secondary": 84, "unit": "mmHg" },
+      { "id": "vital-seed-2", "seniorId": "senior-margaret", "metric": "bloodSugar", "date": "Yesterday, 8:20 AM", "value": 118, "unit": "mg/dL" }
+    ],
+    "documents": [
+      { "id": "doc-seed-1", "seniorId": "senior-margaret", "name": "Medicare card.pdf", "size": "0.4 MB", "addedAt": "Jan 4, 2026", "critical": true, "kind": "pdf" },
+      { "id": "doc-seed-2", "seniorId": "senior-margaret", "name": "Discharge summary 2025.pdf", "size": "1.2 MB", "addedAt": "Mar 12, 2026", "critical": false, "kind": "pdf" }
+    ],
+    "tasks": [
+      { "id": "task-seed-1", "seniorId": "senior-margaret", "title": "Pick up prescriptions", "notes": "Pharmacy on Alder Street", "dueDate": "Friday", "category": "errand", "status": "upcoming", "volunteer": true },
+      { "id": "task-seed-2", "seniorId": "senior-margaret", "title": "Bring groceries", "notes": "Milk, eggs, low-sodium soup", "dueDate": "Sunday", "category": "household", "status": "upcoming", "volunteer": true }
+    ]
+  },
+  "shifts": [
+    { "id": "shift-seed-margaret-grace", "seniorId": "senior-margaret", "caregiverEmail": "caregiver@eldercare.test", "startsInMinutes": -30, "durationMinutes": 240 },
+    { "id": "shift-seed-harold-lucas", "seniorId": "senior-harold", "caregiverEmail": "caregiver2@eldercare.test", "startsInMinutes": 1440, "durationMinutes": 240 }
+  ]
+}
