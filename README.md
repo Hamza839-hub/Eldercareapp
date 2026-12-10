@@ -1,13 +1,10 @@
 # ElderCare Platform
 
-A clean, runnable monorepo built from the three source documents in the parent folder:
+A clean, runnable monorepo built from the architecture blueprint in the parent folder:
 
 | Source | Used for |
 | --- | --- |
 | `Elderly Care & Concierge Platform - Master Unified System Blueprint.pdf` | Architecture, RBAC, REST/Socket.io contracts, workflows and state machines |
-| `CamScanner 11-27-2026 13.14.pdf` | The 7-screen CareHub caregiver UI (Home, Medications, Calendar, Health Trends, Family Feed, Documents Vault, Shared Tasks) |
-| `woltrio.pdf` | Admin web login and the 6-step caregiver registration flow (mobile app) |
-| `come.pdf` | Sensor timeline, daily health reminders, timed tasks, 200-icon feelings board, panic notifications and private family map |
 
 Everything runs locally on **PGlite**, an embedded single-process PostgreSQL. No PostgreSQL server, Redis, Stripe or Twilio credentials are required; those integrations run in simulated mode until their keys are set.
 
@@ -137,7 +134,7 @@ Limits:
 2. **Errands & groceries** — senior voice/photo/task intake → payer approval → manual-capture hold → nearest-rider dispatch → receipt OCR → 4-digit Safe-Entry PIN → exact capture and archive. Driven by `CONCIERGE_TRANSITIONS`.
 3. **Utility bills** — photo/PDF intake, OCR extraction, payer hold, digital settlement or cash-cleared counter payment, finance audit and capture.
 4. **Health & SOS** — medication status logging, vitals and trend reporting, passive routine drift, and one-tap SOS with an illness/problem reason that alerts the nearest cleared rider immediately (no dispatcher needed). The Rider App shows the alert with ER-card details and can accept → en route → on site → confirm safe or call 911; caregivers and the admin War Room watch the same timeline. Twilio-style escalation remains available. Driven by `SOS_TRANSITIONS`.
-5. **Ambient wellbeing (come.pdf)** — automatic sensor timeline with wake-up detection, daily reminder confirmation, timed task list with family sharing, a 200-icon feelings/care-needs board, panic and hospital notifications, and a private opt-in family map. Available in the mobile Wellbeing tab and read-only in the admin Family Monitor.
+5. **Ambient wellbeing** — automatic sensor timeline with wake-up detection, daily reminder confirmation, timed task list with family sharing, a 200-icon feelings/care-needs board, panic and hospital notifications, and a private opt-in family map. Available in the mobile Wellbeing tab and read-only in the admin Family Monitor.
 
 Medicines and doctors (from the medicine-app screenshots):
 
