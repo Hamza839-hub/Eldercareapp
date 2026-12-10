@@ -1,3 +1,4 @@
+import { themed } from '../theme';
 import type { ReactNode } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -7,6 +8,9 @@ import { colors, radius, spacing } from '../styles';
 import { useMobile } from '../state/AppProvider';
 import { useTextSize } from '../lib/textScale';
 import { HoldToSos } from './HoldToSos';
+import { ThemeToggle } from './ThemeToggle';
+import { ProfileButton } from './ProfilePhoto';
+import { isDark } from '../theme';
 
 export interface Tab {
   key: string;
@@ -74,17 +78,19 @@ export function PortalShell({
 
   return (
     <View style={styles.root}>
-      <StatusBar style="dark" />
+      <StatusBar style={isDark() ? 'light' : 'dark'} />
       <View style={[styles.header, { paddingTop: Math.max(insets.top, spacing.sm) }]}>
         <TouchableOpacity onPress={cycle} style={styles.sizeBtn} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={`Text size: ${size}. Tap to change.`}>
           <Text style={styles.sizeA}>A<Text style={styles.sizeBig}>A</Text></Text>
           <Text style={styles.sizeText}>{size}</Text>
         </TouchableOpacity>
+        <ProfileButton />
+        <ThemeToggle />
         {showSos ? <HoldToSos /> : null}
       </View>
       {!online ? (
         <View style={styles.offline} accessibilityRole="alert">
-          <MaterialIcons name="cloud-off" size={18} color="#78350F" />
+          <MaterialIcons name="cloud-off" size={18} color={colors.amberInk} />
           <Text style={styles.offlineText}>No signal. Showing your saved schedule and contacts.</Text>
         </View>
       ) : null}
@@ -114,27 +120,27 @@ export function PortalShell({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   content: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.md, paddingBottom: spacing.sm, backgroundColor: colors.bg },
-  sizeBtn: { height: 44, minWidth: 44, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', gap: 6 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: spacing.md, paddingBottom: spacing.sm, backgroundColor: colors.bg },
+  sizeBtn: { height: 44, minWidth: 44, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', gap: 6 },
   sizeA: { fontSize: 14, fontWeight: '800', color: colors.blue },
   sizeBig: { fontSize: 20, fontWeight: '800', color: colors.blue },
   sizeText: { fontSize: 13, fontWeight: '700', color: colors.body },
-  offline: { marginHorizontal: spacing.md, marginBottom: spacing.sm, minHeight: 40, paddingHorizontal: 12, borderRadius: radius.button, backgroundColor: '#FEF3C7', flexDirection: 'row', alignItems: 'center', gap: 8 },
-  offlineText: { flex: 1, fontSize: 13, fontWeight: '700', color: '#78350F' },
+  offline: { marginHorizontal: spacing.md, marginBottom: spacing.sm, minHeight: 40, paddingHorizontal: 12, borderRadius: radius.button, backgroundColor: colors.amberSoft, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  offlineText: { flex: 1, fontSize: 13, fontWeight: '700', color: colors.amberInk },
   barWrap: { paddingHorizontal: spacing.md, paddingTop: spacing.xs, backgroundColor: 'transparent' },
-  bar: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 24, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 6, paddingVertical: 6, shadowColor: '#0F172A', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.12, shadowRadius: 18, elevation: 10 },
+  bar: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 24, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 6, paddingVertical: 6, shadowColor: colors.shadow, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.12, shadowRadius: 18, elevation: 10 },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 56 },
   iconWrap: { width: 52, height: 30, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   iconWrapActive: { backgroundColor: colors.blueSoft },
   centerSlot: { width: 76, alignItems: 'center', justifyContent: 'flex-end', minHeight: 56 },
-  centerBtn: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', marginTop: -30, borderWidth: 4, borderColor: '#fff', shadowColor: '#0F172A', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.25, shadowRadius: 10, elevation: 12 },
+  centerBtn: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', marginTop: -30, borderWidth: 4, borderColor: '#fff', shadowColor: colors.shadow, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.25, shadowRadius: 10, elevation: 12 },
   centerLabel: { fontSize: 11, fontWeight: '800', color: colors.body, marginTop: 2 },
   badge: { position: 'absolute', top: -2, right: 6, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: colors.red, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#fff' },
   badgeText: { color: '#fff', fontSize: 11, fontWeight: '800' },
   dot: { position: 'absolute', top: 0, right: 14, width: 12, height: 12, borderRadius: 6, backgroundColor: colors.red, borderWidth: 2, borderColor: '#fff' },
   tabLabel: { fontSize: 12, color: colors.inactive, fontWeight: '600' },
   tabLabelActive: { color: colors.blue, fontWeight: '800' },
-});
+}));

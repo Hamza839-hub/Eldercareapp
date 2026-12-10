@@ -1,3 +1,4 @@
+import { themed } from '../../theme';
 import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useState } from 'react';
@@ -70,14 +71,14 @@ export function SosBanner() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { backgroundColor: colors.red },
   item: { paddingHorizontal: 16, paddingVertical: 12, gap: 6 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { color: '#fff', fontSize: 17, fontWeight: '800', flex: 1 },
   detail: { color: '#fff', fontSize: 14 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
-  btn: { minHeight: 44, paddingHorizontal: 14, borderRadius: 10, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  btn: { minHeight: 44, paddingHorizontal: 14, borderRadius: 10, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   btnText: { color: colors.red, fontWeight: '800', fontSize: 14 },
   safe: { backgroundColor: '#0f5a3f' },
-});
+}));

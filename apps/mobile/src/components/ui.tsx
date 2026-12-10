@@ -1,6 +1,7 @@
+import { themed } from '../theme';
 import { useState, type ReactNode } from 'react';
 import {
-  ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, type StyleProp, type ViewStyle,
+  ActivityIndicator, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, type StyleProp, type ViewStyle,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -156,11 +157,11 @@ export function MenuRow({ icon, label, hint, onPress, tone = 'blue' }: {
 export function Badge({ label, tone = 'blue' }: { label: string; tone?: 'blue' | 'green' | 'amber' | 'red' | 'neutral' | 'purple' }) {
   const background = {
     blue: colors.blueSoft,
-    green: '#e5f6ef',
-    amber: '#fdf2dc',
-    red: '#fde9ec',
-    neutral: '#eef2f6',
-    purple: '#efeaff',
+    green: colors.greenSoft,
+    amber: colors.amberSoft,
+    red: colors.redSoft,
+    neutral: colors.neutralSoft,
+    purple: colors.purpleSoft,
   }[tone];
   const color = {
     blue: colors.blue,
@@ -177,7 +178,10 @@ export function Badge({ label, tone = 'blue' }: { label: string; tone?: 'blue' |
   );
 }
 
-export function Avatar({ initials, color = colors.blue, size = 38 }: { initials: string; color?: string; size?: number }) {
+export function Avatar({ initials, color = colors.blue, size = 38, photo }: { initials: string; color?: string; size?: number; photo?: string }) {
+  if (photo) {
+    return <Image source={{ uri: photo }} accessibilityIgnoresInvertColors style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color }} />;
+  }
   return (
     <View style={[styles.avatar, { backgroundColor: color, width: size, height: size, borderRadius: size / 2 }]}>
       <Text style={[styles.avatarText, { fontSize: size * 0.36 }]}>{initials}</Text>
@@ -258,7 +262,7 @@ function TextInputStyle({ value, onChange, placeholder, numeric, multiline, secu
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   bg: { flex: 1, backgroundColor: colors.bg },
   scroll: { paddingBottom: 28 },
   screen: { padding: spacing.md },
@@ -281,23 +285,23 @@ const styles = StyleSheet.create({
   statLabel: { fontSize: 13, color: colors.muted },
   statValue: { fontSize: 22, fontWeight: '800', color: colors.text },
   tabs: { flexGrow: 0, marginBottom: 12 },
-  tab: { paddingVertical: 10, paddingHorizontal: 14, minHeight: 44, justifyContent: 'center', borderRadius: 10, marginRight: 6, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border },
+  tab: { paddingVertical: 10, paddingHorizontal: 14, minHeight: 44, justifyContent: 'center', borderRadius: 10, marginRight: 6, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
   tabActive: { backgroundColor: colors.blueSoft, borderColor: colors.blue },
   tabText: { fontSize: 14, fontWeight: '700', color: colors.muted },
   tabTextActive: { color: colors.blue },
   field: { marginBottom: 12 },
   fieldLabel: { fontSize: 14, fontWeight: '700', color: colors.body, marginBottom: 6 },
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 12, minHeight: target.field, fontSize: 16, color: colors.text, backgroundColor: colors.field },
-  inputFocused: { borderColor: colors.blue, backgroundColor: '#fff' },
-  sticky: { backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: spacing.md, paddingTop: spacing.sm },
+  inputFocused: { borderColor: colors.blue, backgroundColor: colors.card },
+  sticky: { backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: spacing.md, paddingTop: spacing.sm },
   empty: { alignItems: 'center', paddingVertical: spacing.lg, paddingHorizontal: spacing.md, gap: 4 },
-  emptyIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#eef2f6', alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
+  emptyIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.neutralSoft, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
   emptyTitle: { fontSize: 16, fontWeight: '800', color: colors.text, textAlign: 'center' },
   emptyHint: { fontSize: 14, lineHeight: 20, color: colors.muted, textAlign: 'center' },
   loading: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
-  skeleton: { backgroundColor: '#e8edf3', borderRadius: 6 },
-  menuRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md - 4, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, borderRadius: radius.card, padding: spacing.md - 2, marginBottom: spacing.sm + 2, minHeight: 64 },
+  skeleton: { backgroundColor: colors.neutralSoft, borderRadius: 6 },
+  menuRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md - 4, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.card, padding: spacing.md - 2, marginBottom: spacing.sm + 2, minHeight: 64 },
   menuIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   menuLabel: { fontSize: 16, fontWeight: '800', color: colors.text },
   inputMultiline: { minHeight: 80, textAlignVertical: 'top' },
-});
+}));

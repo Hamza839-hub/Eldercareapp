@@ -1,7 +1,9 @@
+import { themed } from '../theme';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
+import { isDark } from '../theme';
 import { startSignup } from '../api/client';
 import { useMobile } from '../state/AppProvider';
 import { Button, Field } from '../components/ui';
@@ -114,7 +116,7 @@ export function RegisterScreen({ onDone }: { onDone: () => void }) {
   if (step === 'code') {
     return (
       <ScrollView style={styles.bg} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <StatusBar style="dark" />
+        <StatusBar style={isDark() ? 'light' : 'dark'} />
         <TouchableOpacity onPress={() => { setError(''); setStep('details'); }} style={styles.back} accessibilityRole="button">
           <MaterialIcons name="arrow-back" size={20} color={colors.blue} />
           <Text style={styles.backText}>Change my details</Text>
@@ -136,7 +138,7 @@ export function RegisterScreen({ onDone }: { onDone: () => void }) {
 
   return (
     <ScrollView style={styles.bg} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <StatusBar style="dark" />
+      <StatusBar style={isDark() ? 'light' : 'dark'} />
       {back}
       <Logo size={48} />
       <Text style={styles.title}>Create your account</Text>
@@ -200,7 +202,7 @@ export function RegisterScreen({ onDone }: { onDone: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   bg: { flex: 1, backgroundColor: colors.bg },
   container: { padding: 20, paddingTop: 56, gap: 12, paddingBottom: 40 },
   back: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 4 },
@@ -218,4 +220,4 @@ const styles = StyleSheet.create({
   error: { color: colors.red, fontSize: 13, lineHeight: 19 },
   termsRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   termsText: { flex: 1, color: colors.muted, fontSize: 14, lineHeight: 17 },
-});
+}));

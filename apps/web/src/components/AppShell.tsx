@@ -1,9 +1,11 @@
 import { Logo } from './Logo';
+import { ProfileButton } from './ProfilePhoto';
+import { ThemeToggle } from './ThemeToggle';
 import type { ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { Bell, CircleHelp, LogOut, Radio, ShieldAlert } from 'lucide-react';
 import { useApp } from '../state/AppProvider';
-import { Avatar } from './ui';
+
 import { SystemStatus } from './SystemStatus';
 
 export interface NavItem {
@@ -59,6 +61,7 @@ export function AppShell({
             <span className={online ? 'status-dot online' : 'status-dot'} />
             {online ? 'API connected' : 'API offline'}
           </div>
+          <ThemeToggle />
           <button className="nav-link muted" onClick={handleLogout} type="button">
             <LogOut size={18} /> <span>Sign out</span>
           </button>
@@ -80,7 +83,7 @@ export function AppShell({
               <ShieldAlert size={19} />
             </button>
             <div className="profile">
-              <Avatar initials={(session?.name ?? 'EC').split(' ').map((part) => part[0]).slice(0, 2).join('')} size={34} />
+              <ProfileButton size={34} />
               <div>
                 <strong>{session?.name ?? 'No one signed in'}</strong>
                 <small>{session?.role ?? 'Not signed in'}</small>

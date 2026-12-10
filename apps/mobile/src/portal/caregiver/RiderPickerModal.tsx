@@ -1,3 +1,4 @@
+import { themed } from '../../theme';
 import { useEffect, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { apiCall } from '../../api/client';
@@ -87,13 +88,13 @@ export function RiderPickerModal({
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(16,42,67,0.5)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 8 },
+const styles = themed(() => StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' },
+  sheet: { backgroundColor: colors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 8 },
   title: { fontSize: 19, fontWeight: '800', color: colors.text },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border },
   name: { fontSize: 16, fontWeight: '800', color: colors.text },
   hint: { fontSize: 14, color: colors.muted, lineHeight: 20, marginTop: 2 },
   cancel: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   cancelText: { color: colors.blue, fontWeight: '700', fontSize: 15 },
-});
+}));

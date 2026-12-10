@@ -5,6 +5,11 @@ import { App } from './App';
 import { AppProvider } from './state/AppProvider';
 import './styles.css';
 import './styles.mobile.css';
+import './theme.css';
+import { applyTheme, watchSystemTheme } from './lib/theme';
+
+applyTheme();
+watchSystemTheme();
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Root element #root is missing');

@@ -42,6 +42,8 @@ interface MobileContextValue {
   update: (mutator: (draft: AppState) => void) => void;
   call: <T>(method: string, path: string, body?: unknown, local?: (draft: AppState) => void) => Promise<T | null>;
   refresh: () => Promise<void>;
+  /** Saves (or, with null, removes) the signed-in person's profile picture. Returns an error message, or null. */
+  setPhoto: (photo: string | null) => Promise<string | null>;
 }
 
 const CACHE_KEY = 'eldercare.cache.bootstrap';
@@ -92,6 +94,17 @@ export function MobileProvider({ children }: { children: ReactNode }) {
       return (result.data ?? ({} as T)) as T;
     },
     [refresh, update],
+  );
+
+  const setPhoto = useCallback(
+    async (photo: string | null): Promise<string | null> => {
+      const result = await apiCall<{ user?: AccountUser }>('PUT', '/auth/me/photo', { photo });
+      if (result.error) return result.error;
+      if (result.data?.user) setUser(result.data.user);
+      await refresh();
+      return null;
+    },
+    [refresh],
   );
 
   const accept = useCallback(
@@ -182,8 +195,9 @@ export function MobileProvider({ children }: { children: ReactNode }) {
       update,
       call,
       refresh,
+      setPhoto,
     }),
-    [data, user, role, activeSeniorId, online, restoring, signIn, completeSignup, logout, update, call, refresh],
+    [data, user, role, activeSeniorId, online, restoring, signIn, completeSignup, logout, update, call, refresh, setPhoto],
   );
 
   return <MobileContext.Provider value={value}>{children}</MobileContext.Provider>;

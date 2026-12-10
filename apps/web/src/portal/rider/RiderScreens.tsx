@@ -310,7 +310,7 @@ export function RiderProfileScreen() {
       <div className="m-grid">
         <Card>
           <div className="m-row" style={{ gap: 12 }}>
-            <Avatar initials={rider.initials} color={colors.blue} size={54} />
+            <Avatar initials={rider.initials} photo={rider.photo} color={colors.blue} size={54} />
             <div>
               <p className="m-strong">{rider.name}</p>
               <p style={hint}>★ {rider.rating} · {rider.jobsCompleted} jobs · {rider.phone}</p>

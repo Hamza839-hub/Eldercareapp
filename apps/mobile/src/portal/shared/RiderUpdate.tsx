@@ -1,3 +1,4 @@
+import { themed } from '../../theme';
 import { MessageButton } from '../../components/MessageButton';
 import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -122,16 +123,16 @@ export function RateRider({ request }: { request: ConciergeRequest }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   callBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, alignSelf: 'flex-start', paddingHorizontal: 4 },
   callText: { fontSize: 15, fontWeight: '800', color: colors.blue },
   stars: { flexDirection: 'row' },
   star: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  box: { marginTop: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#cfe0f2', backgroundColor: '#eaf2fb', gap: 8 },
+  box: { marginTop: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.blueLine, backgroundColor: colors.blueSoft, gap: 8 },
   line: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
   text: { flex: 1, fontSize: 15, lineHeight: 21, color: colors.text },
   strong: { fontWeight: '800' },
   pin: { fontSize: 20, fontWeight: '800', letterSpacing: 3 },
-  ask: { gap: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#cfe0f2' },
+  ask: { gap: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.blueLine },
   hint: { fontSize: 14, color: colors.muted, lineHeight: 20 },
-});
+}));

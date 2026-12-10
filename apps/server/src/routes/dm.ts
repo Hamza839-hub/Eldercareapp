@@ -110,7 +110,7 @@ function threadFor(connection: DmConnection, myId: string): DmThread | null {
     connectionId: connection.id,
     status: connection.status === 'declined' ? 'pending' : connection.status,
     direction: connection.receiverId === myId ? 'incoming' : 'outgoing',
-    other: { id: other.id, name: other.name, role, online: isUserOnline(other.id) },
+    other: { id: other.id, name: other.name, role, online: isUserOnline(other.id), photo: other.photo },
     lastMessage: last ? { text: last.text, at: last.at, fromMe: last.senderId === myId } : undefined,
     unread: messages.filter((item) => item.senderId !== myId && !item.readAt).length,
     auto: connection.auto,
@@ -144,6 +144,7 @@ dmRouter.get(
         connectionId: connection?.id,
         status: connection ? (connection.status === 'declined' ? 'pending' : connection.status) : undefined,
         online: isUserOnline(account.id),
+        photo: account.photo,
       });
     }
     res.json({ people });

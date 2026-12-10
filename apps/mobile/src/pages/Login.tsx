@@ -1,7 +1,10 @@
+import { themed } from '../theme';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
+import { isDark } from '../theme';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { apiRequest } from '../api/client';
 import { useMobile } from '../state/AppProvider';
 import { Button, Field } from '../components/ui';
@@ -59,13 +62,14 @@ export function Login() {
 
   return (
     <ScrollView style={styles.bg} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <StatusBar style="dark" />
+      <StatusBar style={isDark() ? 'light' : 'dark'} />
       <View style={styles.brandRow}>
         <Logo size={48} />
         <View>
           <Text style={styles.brand}>ElderCare</Text>
           <Text style={styles.caption}>Care that stays close</Text>
         </View>
+        <View style={{ marginLeft: 'auto' }}><ThemeToggle /></View>
       </View>
 
       <Text style={styles.title}>Sign in</Text>
@@ -117,18 +121,18 @@ export function Login() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   bg: { flex: 1, backgroundColor: colors.bg },
   container: { padding: 20, paddingTop: 54, paddingBottom: 40, gap: 12 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 22 },
   mark: { width: 44, height: 44, borderRadius: 13, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' },
   markText: { color: '#fff', fontWeight: '800', fontSize: 16 },
-  brand: { fontSize: 20, fontWeight: '800', color: colors.navy },
+  brand: { fontSize: 20, fontWeight: '800', color: colors.text },
   caption: { fontSize: 14, color: colors.muted },
   title: { fontSize: 28, fontWeight: '800', color: colors.text },
   subtitle: { fontSize: 14, color: colors.muted, marginBottom: 4 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  tick: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, borderColor: '#aebdcd', backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  tick: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   tickOn: { backgroundColor: colors.blue, borderColor: colors.blue },
   switchText: { color: colors.muted, fontSize: 13 },
   error: { color: colors.red, fontSize: 13, lineHeight: 19 },
@@ -137,7 +141,7 @@ const styles = StyleSheet.create({
   testBox: { marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: colors.border, gap: 8 },
   testTitle: { color: colors.muted, fontSize: 13 },
   testGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  testBtn: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.blue, backgroundColor: '#fff' },
+  testBtn: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.blue, backgroundColor: colors.card },
   testText: { color: colors.blue, fontWeight: '700', fontSize: 13 },
   foot: { textAlign: 'center', color: colors.muted, fontSize: 14, marginTop: 18 },
-});
+}));

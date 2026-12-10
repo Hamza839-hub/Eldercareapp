@@ -1,3 +1,4 @@
+import { themed } from '../theme';
 import { useEffect, useState } from 'react';
 import { Modal, useWindowDimensions, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -50,12 +51,12 @@ export function PlaceMapHost() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: spacing.md, paddingTop: 48, paddingBottom: spacing.sm, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: colors.border },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: spacing.md, paddingTop: 48, paddingBottom: spacing.sm, backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.border },
   close: { width: 48, height: 48, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.blueSoft },
   title: { flex: 1, fontSize: 18, fontWeight: '800', color: colors.text },
   mapWrap: { flex: 1, overflow: 'hidden', backgroundColor: colors.blueSoft },
   pin: { position: 'absolute', width: 44, height: 44 },
-  attrib: { position: 'absolute', right: 8, bottom: 8, fontSize: 11, color: colors.body, backgroundColor: 'rgba(255,255,255,0.8)', paddingHorizontal: 6, borderRadius: 4 },
-});
+  attrib: { position: 'absolute', right: 8, bottom: 8, fontSize: 11, color: '#1f2937', backgroundColor: 'rgba(255,255,255,0.85)', paddingHorizontal: 6, borderRadius: 4 },
+}));

@@ -26,6 +26,8 @@ export interface Senior {
   relation: string;
   initials: string;
   avatarColor: string;
+  /** Custom profile picture (small image data URL), if one was added. */
+  photo?: string;
   age: number;
   location: string;
   /** Phone battery percentage, or null until the phone reports it. */
@@ -373,6 +375,8 @@ export interface Rider {
   ratingCount?: number;
   name: string;
   initials: string;
+  /** Custom profile picture (small image data URL), if one was added. */
+  photo?: string;
   phone: string;
   status: RiderStatus;
   clearanceLimit: number;
@@ -547,6 +551,7 @@ export interface DmPerson {
   id: string;
   name: string;
   role: DmRole;
+  photo?: string;
   /** The senior this person is linked to, for context such as "Caregiver for Margaret". */
   context?: string;
   /** The existing connection with this person, if any. */
@@ -561,7 +566,7 @@ export interface DmThread {
   status: DmConnection['status'];
   /** incoming: the other person asked you. outgoing: you asked them. */
   direction: 'incoming' | 'outgoing';
-  other: { id: string; name: string; role: DmRole; online: boolean };
+  other: { id: string; name: string; role: DmRole; online: boolean; photo?: string };
   lastMessage?: { text: string; at: string; fromMe: boolean };
   unread: number;
   auto?: boolean;

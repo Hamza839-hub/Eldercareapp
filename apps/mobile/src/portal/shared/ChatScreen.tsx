@@ -1,3 +1,4 @@
+import { themed } from '../../theme';
 import { showOnMap } from '../../components/PlaceMap';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -12,12 +13,12 @@ import { colors } from '../../styles';
 const POLL_MS = 2500;
 type Person = { name: string; role: ChatMessage['senderRole'] };
 const ROLE_LABEL: Record<ChatMessage['senderRole'], string> = { caregiver: 'Caregiver', senior: 'Senior', rider: 'Rider', assistant: 'Assistant' };
-const ROLE_TINT: Record<ChatMessage['senderRole'], { bg: string; fg: string }> = {
-  caregiver: { bg: '#e6f0fa', fg: '#174f8e' },
-  senior: { bg: '#e3f4ec', fg: '#0f5039' },
-  rider: { bg: '#f0eafb', fg: '#4b2a8a' },
-  assistant: { bg: '#eef1f5', fg: '#3a4a5c' },
-};
+const ROLE_TINT: Record<ChatMessage['senderRole'], { bg: string; fg: string }> = themed(() => ({
+  caregiver: { bg: colors.blueSoft, fg: colors.blue },
+  senior: { bg: colors.greenSoft, fg: colors.greenInk },
+  rider: { bg: colors.purpleSoft, fg: colors.purpleInk },
+  assistant: { bg: colors.neutralSoft, fg: colors.body },
+}));
 const ASK = [
   { label: 'Where is my rider?', text: '@assistant status' },
   { label: 'How much will it cost?', text: '@assistant cost' },
@@ -137,7 +138,7 @@ export function ChatScreen() {
 
         {atDoor.map((request) => (
           <View key={request.id} style={styles.door}>
-            <MaterialIcons name="vpn-key" size={18} color="#7c5200" />
+            <MaterialIcons name="vpn-key" size={18} color={colors.amberInk} />
             <Text style={styles.doorText}>
               <Text style={styles.strong}>{riderName(request.riderId)}</Text> is at the door for “{request.title}”.
             </Text>
@@ -213,7 +214,7 @@ export function ChatScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   body: { flex: 1, gap: 8 },
   hint: { fontSize: 14, color: colors.muted, lineHeight: 20 },
   strong: { fontWeight: '800' },
@@ -222,32 +223,32 @@ const styles = StyleSheet.create({
   personChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
   personName: { fontSize: 13, fontWeight: '800' },
   personRole: { fontSize: 12, fontWeight: '600' },
-  log: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 14, backgroundColor: '#fff' },
+  log: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 14, backgroundColor: colors.card },
   logContent: { padding: 12, gap: 10 },
   row: { flexDirection: 'row' },
   rowMine: { justifyContent: 'flex-end' },
-  bubble: { maxWidth: '84%', padding: 10, borderRadius: 16, backgroundColor: '#e6f0fa', gap: 2 },
+  bubble: { maxWidth: '84%', padding: 10, borderRadius: 16, backgroundColor: colors.blueSoft, gap: 2 },
   bubbleMine: { backgroundColor: colors.blue },
-  bubbleAssistant: { backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border },
-  bubblePin: { backgroundColor: '#fcf0d3', borderWidth: 1, borderColor: '#e6cf94' },
+  bubbleAssistant: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  bubblePin: { backgroundColor: colors.amberSoft, borderWidth: 1, borderColor: colors.amberLine },
   meta: { fontSize: 12, color: colors.muted },
   metaMine: { color: 'rgba(255,255,255,0.85)' },
   messageText: { fontSize: 16, lineHeight: 22, color: colors.text },
   messageTextMine: { color: '#fff' },
-  messageTextPin: { fontWeight: '800', color: '#7c5200' },
+  messageTextPin: { fontWeight: '800', color: colors.amberInk },
   askRow: { flexGrow: 0 },
   askContent: { gap: 8, paddingVertical: 2 },
-  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: colors.blue, borderColor: colors.blue },
   chipText: { fontSize: 15, fontWeight: '700', color: colors.blue },
   chipTextOn: { color: '#fff' },
   form: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  input: { flex: 1, minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: 24, paddingHorizontal: 16, fontSize: 16, backgroundColor: '#fff', color: colors.text },
+  input: { flex: 1, minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: 24, paddingHorizontal: 16, fontSize: 16, backgroundColor: colors.card, color: colors.text },
   send: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' },
   sendOff: { opacity: 0.5 },
-  locate: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.border, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  locate: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   place: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
-  door: { gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#e6cf94', backgroundColor: '#fcf0d3' },
-  doorText: { fontSize: 15, lineHeight: 21, color: '#7c5200' },
+  door: { gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.amberLine, backgroundColor: colors.amberSoft },
+  doorText: { fontSize: 15, lineHeight: 21, color: colors.amberInk },
   error: { color: colors.red, fontSize: 14 },
-});
+}));

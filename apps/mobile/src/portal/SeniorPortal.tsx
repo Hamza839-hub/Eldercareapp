@@ -1,3 +1,4 @@
+import { colors } from '../styles';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { SmartBanner } from '../components/SmartBanner';
@@ -36,7 +37,7 @@ export function SeniorPortal() {
     }[tab] ?? <SeniorHomeScreen onNavigate={setTab} onSignOut={logout} />;
 
   return (
-    <PortalShell tabs={tabs} activeKey={tab} onSelect={setTab} showSos center={{ icon: 'warning', label: 'SOS', color: '#B0222F', onPress: () => setTab('sos') }} banner={<View><LocationSharer role="senior" />{tab === 'home' ? <SmartBanner onNavigate={setTab} /> : null}</View>}>
+    <PortalShell tabs={tabs} activeKey={tab} onSelect={setTab} showSos center={{ icon: 'warning', label: 'SOS', color: colors.red, onPress: () => setTab('sos') }} banner={<View><LocationSharer role="senior" />{tab === 'home' ? <SmartBanner onNavigate={setTab} /> : null}</View>}>
       {body}
     </PortalShell>
   );

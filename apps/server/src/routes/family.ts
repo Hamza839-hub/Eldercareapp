@@ -142,6 +142,7 @@ familyRouter.get(
         id: rider.id,
         name: rider.name,
         initials: rider.initials,
+        photo: rider.photo,
         phone: rider.phone,
         status: rider.status,
         rating: rider.rating,

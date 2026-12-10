@@ -1,3 +1,4 @@
+import { themed } from '../../theme';
 import { TileMap } from '../../components/TileMap';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -90,7 +91,7 @@ export function NearbyRiders({ seniorId }: { seniorId: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   map: {
     width: MAP_SIZE,
     height: MAP_SIZE,
@@ -116,7 +117,7 @@ const styles = StyleSheet.create({
     top: MAP_SIZE / 2 - 8,
     fontSize: 13,
     fontWeight: '700',
-    color: colors.navy,
+    color: colors.text,
   },
   riderDot: {
     position: 'absolute',
@@ -134,4 +135,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4 },
   strong: { fontSize: 16, fontWeight: '700', color: colors.text },
   hint: { color: colors.muted, fontSize: 13, lineHeight: 18 },
-});
+}));

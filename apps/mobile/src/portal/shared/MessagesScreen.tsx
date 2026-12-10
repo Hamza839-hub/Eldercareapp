@@ -1,3 +1,4 @@
+import { themed } from '../../theme';
 import { useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -18,7 +19,7 @@ function ThreadRow({ thread, onPress, note }: { thread: DmThread; onPress: () =>
   return (
     <TouchableOpacity style={styles.row} activeOpacity={0.7} onPress={onPress} accessibilityRole="button" accessibilityLabel={`Chat with ${thread.other.name}`}>
       <View>
-        <Avatar initials={initials(thread.other.name)} size={46} />
+        <Avatar initials={initials(thread.other.name)} photo={thread.other.photo} size={46} />
         <View style={styles.dotPos}><OnlineDot online={thread.other.online} /></View>
       </View>
       <View style={styles.grow}>
@@ -110,7 +111,7 @@ export function MessagesScreen() {
               {chats.slice(0, 8).map((thread) => (
                 <TouchableOpacity key={thread.connectionId} style={styles.pin} onPress={() => openChat(thread.connectionId)} accessibilityRole="button" accessibilityLabel={`Chat with ${thread.other.name}`}>
                   <View>
-                    <Avatar initials={initials(thread.other.name)} size={56} />
+                    <Avatar initials={initials(thread.other.name)} photo={thread.other.photo} size={56} />
                     <View style={styles.dotPos}><OnlineDot online={thread.other.online} /></View>
                   </View>
                   <Text style={styles.pinName} numberOfLines={1}>{thread.other.name.split(' ')[0]}</Text>
@@ -172,7 +173,7 @@ export function MessagesScreen() {
               {people?.map((person) => (
                 <TouchableOpacity key={person.id} style={styles.row} onPress={() => choose(person)} activeOpacity={0.7} accessibilityRole="button">
                   <View>
-                    <Avatar initials={initials(person.name)} size={42} />
+                    <Avatar initials={initials(person.name)} photo={person.photo} size={42} />
                     <View style={styles.dotPos}><OnlineDot online={person.online} /></View>
                   </View>
                   <View style={styles.grow}>
@@ -196,7 +197,7 @@ export function MessagesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   pinnedWrap: { flexGrow: 0, marginBottom: spacing.md },
   pinned: { gap: 14, paddingVertical: spacing.xs, paddingRight: spacing.md },
   pin: { width: 64, alignItems: 'center', gap: 4 },
@@ -208,7 +209,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   card: { padding: 0, marginBottom: spacing.md },
   pills: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs, marginBottom: spacing.md },
-  pill: { minHeight: 44, paddingHorizontal: 18, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  pill: { minHeight: 44, paddingHorizontal: 18, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   pillOn: { backgroundColor: colors.blue, borderColor: colors.blue },
   pillAlert: { backgroundColor: colors.redSoft, borderColor: colors.redLine },
   pillText: { fontSize: 15, fontWeight: '700', color: colors.blue },
@@ -227,8 +228,8 @@ const styles = StyleSheet.create({
   countText: { color: '#fff', fontSize: 12, fontWeight: '800' },
   teamIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.blueSoft, alignItems: 'center', justifyContent: 'center' },
   backdrop: { flex: 1, backgroundColor: 'rgba(16,42,67,0.5)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 8 },
+  sheet: { backgroundColor: colors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 8 },
   sheetList: { maxHeight: 380 },
   sheetTitle: { fontSize: 19, fontWeight: '800', color: colors.text },
   errorText: { color: colors.red, fontSize: 14 },
-});
+}));

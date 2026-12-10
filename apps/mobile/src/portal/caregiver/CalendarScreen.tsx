@@ -1,3 +1,4 @@
+import { themed } from '../../theme';
 import { useMemo, useState } from 'react';
 import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -267,7 +268,7 @@ export function CalendarScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   addWrap: { marginTop: 16 },
   tabsWrap: { marginTop: 24, marginBottom: 16 },
   nav: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -299,4 +300,4 @@ const styles = StyleSheet.create({
   dot: { width: 6, height: 6, borderRadius: 3 },
   count: { fontSize: 9, fontWeight: '700', color: colors.muted },
   legend: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
-});
+}));

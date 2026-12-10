@@ -1,3 +1,4 @@
+import { themed } from '../theme';
 import { useRef, useState } from 'react';
 import { Alert, Animated, Easing, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -63,10 +64,10 @@ export function HoldToSos() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   pill: { height: 44, minWidth: 128, borderRadius: radius.pill, backgroundColor: colors.red, overflow: 'hidden', justifyContent: 'center', paddingHorizontal: 14 },
   sent: { backgroundColor: colors.green },
   fill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.28)' },
   inner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   text: { color: '#fff', fontSize: 14, fontWeight: '800' },
-});
+}));

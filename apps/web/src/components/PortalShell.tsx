@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
+import { ProfileButton } from './ProfilePhoto';
+import { ThemeToggle } from './ThemeToggle';
 import { useNavigate } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import { useApp } from '../state/AppProvider';
 import { useMobile } from '../state/useMobile';
-import { Avatar } from './mui';
+
 import { Logo } from './Logo';
 
 export interface Tab {
@@ -50,8 +52,9 @@ export function PortalShell({ roleLabel, tabs, activeKey, onSelect, banner, chil
             )}
             {roleLabel === 'Caregiver' && circles.length === 1 && senior && <span className="m-top-senior">Caring for <strong>{senior.name}</strong></span>}
             <span className={online ? 'm-dot on' : 'm-dot'} title={online ? 'Connected' : 'Offline'} />
-            <Avatar initials={(session?.name ?? 'EC').split(' ').map((part) => part[0]).slice(0, 2).join('').toUpperCase()} size={32} />
+            <ProfileButton size={32} />
             <span className="m-me">{session?.name}</span>
+            <ThemeToggle />
             <button type="button" className="m-signout" onClick={() => { logout(); navigate('/login'); }}>
               <LogOut size={16} aria-hidden="true" /> Sign out
             </button>

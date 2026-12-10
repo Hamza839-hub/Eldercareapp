@@ -1,3 +1,4 @@
+import { themed } from '../../theme';
 import { useState } from 'react';
 import { Alert, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -336,7 +337,7 @@ export function RiderProfileScreen() {
     <Screen title="Rider Profile" subtitle="Clearance and availability">
       <Card>
         <View style={styles.row}>
-          <Avatar initials={rider.initials} color={colors.blue} size={54} />
+          <Avatar initials={rider.initials} photo={rider.photo} color={colors.blue} size={54} />
           <View>
             <Text style={styles.strong}>{rider.name}</Text>
             <Text style={styles.hint}>★ {rider.rating} · {rider.jobsCompleted} jobs · {rider.phone}</Text>
@@ -365,7 +366,7 @@ export function RiderProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   jobHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   jobTitle: { flex: 1, flexShrink: 1 },
@@ -374,22 +375,22 @@ const styles = StyleSheet.create({
   rowBetweenSpaced: { marginTop: 12 },
   strong: { fontSize: 16, fontWeight: '800', color: colors.text },
   hint: { fontSize: 13, color: colors.muted, marginTop: 4 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(16,42,67,0.45)', justifyContent: 'center', padding: 18 },
-  modal: { backgroundColor: '#fff', borderRadius: 16, padding: 18, maxHeight: '85%' },
+  backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'center', padding: 18 },
+  modal: { backgroundColor: colors.card, borderRadius: 16, padding: 18, maxHeight: '85%' },
   close: { alignSelf: 'flex-end' },
   modalTitle: { fontSize: 18, fontWeight: '800', color: colors.text, marginBottom: 12 },
   modalBody: { paddingBottom: 12, gap: 4 },
   modalGap: { marginTop: 12, marginBottom: 4 },
   timelineRow: { borderLeftWidth: 2, borderLeftColor: colors.blue, paddingLeft: 10, marginBottom: 12 },
   mapEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24 },
-  map: { height: 300, borderRadius: 14, backgroundColor: '#e9f0f4', marginBottom: 12, position: 'relative', overflow: 'hidden' },
+  map: { height: 300, borderRadius: 14, backgroundColor: colors.neutralSoft, marginBottom: 12, position: 'relative', overflow: 'hidden' },
   pin: { width: 42, height: 42, borderRadius: 21, position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   myPin: { backgroundColor: colors.blue, left: '48%', top: '45%' },
   destPin: { backgroundColor: colors.red, left: '72%', top: '26%' },
   pinText: { color: '#fff', fontSize: 14, fontWeight: '800' },
-  pinLabel: { position: 'absolute', fontSize: 14, color: colors.text, backgroundColor: '#fff', paddingVertical: 3, paddingHorizontal: 6, borderRadius: 6 },
+  pinLabel: { position: 'absolute', fontSize: 14, color: colors.text, backgroundColor: colors.card, paddingVertical: 3, paddingHorizontal: 6, borderRadius: 6 },
   myPinLabel: { left: '40%', top: '63%' },
   destPinLabel: { left: '64%', top: '44%' },
-  mapLegend: { position: 'absolute', left: 12, bottom: 12, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 8, padding: 8 },
+  mapLegend: { position: 'absolute', left: 12, bottom: 12, backgroundColor: colors.card, borderRadius: 8, padding: 8 },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
-});
+}));

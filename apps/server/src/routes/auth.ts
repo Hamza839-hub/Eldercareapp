@@ -34,6 +34,7 @@ function publicUser(account: AccountRecord) {
     role: account.role,
     seniorIds: account.seniorIds,
     riderId: account.riderId,
+    photo: account.photo,
   };
 }
 
@@ -264,6 +265,42 @@ authRouter.post(
     const account = createAccountFromSignup(record);
     discard();
     res.status(201).json(sessionFor(account));
+  }),
+);
+
+const MAX_PHOTO_CHARS = 400_000;
+
+/**
+ * Sets or removes the signed-in person's profile picture. The picture is a small image the app has already
+ * shrunk; it is also copied onto the senior or rider record this login acts as, so everyone who sees that
+ * profile sees the picture.
+ */
+authRouter.put(
+  '/me/photo',
+  authenticate,
+  route((req, res) => {
+    const account = req.user!.account;
+    const raw = req.body?.photo;
+    let photo: string | undefined;
+    if (raw !== null && raw !== undefined && raw !== '') {
+      if (typeof raw !== 'string' || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(raw)) {
+        throw new HttpError(400, 'Choose a JPG, PNG or WebP picture');
+      }
+      if (raw.length > MAX_PHOTO_CHARS) throw new HttpError(413, 'That picture is too large. Choose a smaller one.');
+      photo = raw;
+    }
+    account.photo = photo;
+    if (account.role === 'senior') {
+      for (const id of account.seniorIds) {
+        const senior = db.state.seniors.find((item) => item.id === id);
+        if (senior) senior.photo = photo;
+      }
+    }
+    if (account.riderId) {
+      const rider = db.state.riders.find((item) => item.id === account.riderId);
+      if (rider) rider.photo = photo;
+    }
+    res.json({ user: publicUser(account) });
   }),
 );
 

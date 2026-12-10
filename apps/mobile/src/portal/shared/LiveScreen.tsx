@@ -1,3 +1,4 @@
+import { themed } from '../../theme';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -14,7 +15,7 @@ import { colors } from '../../styles';
 const POLL_MS = 5000;
 const MAP_HEIGHT = 260;
 const ROLE_NAME = { senior: 'Senior', caregiver: 'Caregiver', rider: 'Rider' } as const;
-const ROLE_COLOR = { senior: '#0f6b4a', caregiver: colors.blue, rider: '#5a35a5' } as const;
+const ROLE_COLOR = themed(() => ({ senior: '#0f6b4a', caregiver: colors.blue, rider: colors.purple }));
 const DURATIONS = [
   { label: '15 min', minutes: 15 },
   { label: '1 hour', minutes: 60 },
@@ -186,29 +187,29 @@ export function LiveScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { gap: 10, zIndex: 0, overflow: 'hidden' },
   hint: { fontSize: 14, color: colors.muted, lineHeight: 20 },
   strong: { fontSize: 16, fontWeight: '800', color: colors.text },
   attrib: { fontSize: 11, color: colors.muted, textAlign: 'right', marginTop: -6 },
   error: { color: colors.red, fontSize: 14 },
   map: { height: MAP_HEIGHT, borderRadius: 16, backgroundColor: colors.blueSoft, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
-  line: { position: 'absolute', height: 0, borderTopWidth: 3, borderStyle: 'dashed', borderColor: '#5a35a5' },
+  line: { position: 'absolute', height: 0, borderTopWidth: 3, borderStyle: 'dashed', borderColor: colors.purple },
   dest: { position: 'absolute', width: 18, height: 18, borderRadius: 4, backgroundColor: colors.navy, borderWidth: 3, borderColor: '#fff' },
   pin: { position: 'absolute', width: 34, height: 34, borderRadius: 17, borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   pinText: { color: '#fff', fontWeight: '800', fontSize: 15 },
   empty: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 20 },
-  trip: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: '#fff' },
-  tripArrived: { backgroundColor: '#e5f6ef', borderColor: '#b9dfca' },
-  eta: { fontSize: 16, fontWeight: '800', color: '#4b2a8a' },
+  trip: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
+  tripArrived: { backgroundColor: colors.greenSoft, borderColor: colors.greenLine },
+  eta: { fontSize: 16, fontWeight: '800', color: colors.purpleInk },
   mapsHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   personRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   dot: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   dotText: { color: '#fff', fontWeight: '800', fontSize: 13 },
-  share: { gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: '#f7f9fc' },
+  share: { gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.field },
   durations: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: colors.blue, borderColor: colors.blue },
   chipText: { fontSize: 15, fontWeight: '700', color: colors.blue },
   chipTextOn: { color: '#fff' },
-});
+}));

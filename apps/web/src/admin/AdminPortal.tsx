@@ -291,7 +291,7 @@ function Dispatch() {
           <div className="list">
             {data.riders.map((rider) => (
               <div className="list-item" key={rider.id}>
-                <Avatar initials={rider.initials} color={rider.status === 'on_job' ? '#d1495b' : '#2b6cb0'} size={34} />
+                <Avatar initials={rider.initials} photo={rider.photo} color={rider.status === 'on_job' ? '#d1495b' : '#2b6cb0'} size={34} />
                 <div className="item-main"><strong>{rider.name}</strong><small>Float ${rider.clearanceLimit} · {rider.jobsCompleted} jobs · ★ {rider.rating}</small></div>
                 <Badge tone={toneForStatus(rider.status)}>{rider.status}</Badge>
               </div>
@@ -538,7 +538,7 @@ function Fleet() {
         <div className="list">
           {data.riders.map((rider) => (
             <div className="list-item" key={rider.id}>
-              <Avatar initials={rider.initials} color={rider.clearanceStatus === 'cleared' ? '#2c7a7b' : '#c48114'} size={38} />
+              <Avatar initials={rider.initials} photo={rider.photo} color={rider.clearanceStatus === 'cleared' ? '#2c7a7b' : '#c48114'} size={38} />
               <div className="item-main">
                 <strong>{rider.name}</strong>
                 <small>{rider.phone} · ★ {rider.rating || '—'} · {rider.jobsCompleted} jobs</small>

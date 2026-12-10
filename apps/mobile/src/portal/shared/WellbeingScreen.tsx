@@ -1,3 +1,4 @@
+import { themed } from '../../theme';
 import { Alert } from 'react-native';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -426,9 +427,9 @@ function AlertsPanel({ seniorId }: { seniorId: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   chips: { flexGrow: 0, marginBottom: 12 },
-  chip: { paddingVertical: 7, paddingHorizontal: 13, borderRadius: 999, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, marginRight: 8 },
+  chip: { paddingVertical: 7, paddingHorizontal: 13, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, marginRight: 8 },
   chipActive: { borderColor: colors.blue, backgroundColor: colors.blueSoft },
   chipText: { fontSize: 14, fontWeight: '700', color: colors.muted },
   chipTextActive: { color: colors.blue },
@@ -448,11 +449,11 @@ const styles = StyleSheet.create({
   iconButton: { width: 44, height: 44, borderRadius: 10, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
   emoji: { fontSize: 22 },
   sent: { color: colors.green, fontSize: 14, fontWeight: '700', marginTop: 12 },
-  map: { height: 260, borderRadius: 14, backgroundColor: '#e9f0f4', marginTop: 12, position: 'relative', overflow: 'hidden' },
+  map: { height: 260, borderRadius: 14, backgroundColor: colors.neutralSoft, marginTop: 12, position: 'relative', overflow: 'hidden' },
   mapPin: { position: 'absolute', alignItems: 'center' },
   pin: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   pinText: { color: '#fff', fontSize: 14, fontWeight: '800' },
-  pinLabel: { fontSize: 9, color: colors.text, backgroundColor: '#fff', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 5, marginTop: 2 },
+  pinLabel: { fontSize: 9, color: colors.text, backgroundColor: colors.card, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 5, marginTop: 2 },
   mapLegend: { position: 'absolute', bottom: 10, left: 10, backgroundColor: 'rgba(255,255,255,0.92)', padding: 7, borderRadius: 7 },
   avatar: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-});
+}));

@@ -54,7 +54,7 @@ export function RiderPortal() {
     }[tab] ?? <RiderAlertsScreen />;
 
   return (
-    <PortalShell tabs={tabs} activeKey={tab} isActive={(item) => item.key === tab || (item.key === 'more' && MORE_GROUP.includes(tab))} onSelect={setTab} center={{ icon: 'power-settings-new', label: isOnline ? 'Online' : 'Offline', color: isOnline ? colors.rider : '#64748B', onPress: toggleOnline }} banner={<View><LocationSharer role="rider" /></View>}>
+    <PortalShell tabs={tabs} activeKey={tab} isActive={(item) => item.key === tab || (item.key === 'more' && MORE_GROUP.includes(tab))} onSelect={setTab} center={{ icon: 'power-settings-new', label: isOnline ? 'Online' : 'Offline', color: isOnline ? colors.rider : colors.inactive, onPress: toggleOnline }} banner={<View><LocationSharer role="rider" /></View>}>
       {body}
     </PortalShell>
   );

@@ -1,3 +1,4 @@
+import { themed } from '../../theme';
 import { useState } from 'react';
 import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -62,7 +63,7 @@ export function DoctorsScreen() {
             onPress={() => setSeniorId(item.id)}
             style={[styles.chip, seniorId === item.id && styles.chipActive]}
           >
-            <Avatar initials={item.initials} color={item.avatarColor} size={24} />
+            <Avatar initials={item.initials} photo={item.photo} color={item.avatarColor} size={24} />
             <Text style={[styles.chipText, seniorId === item.id && styles.chipTextActive]}>{item.name.split(' ')[0]}</Text>
           </TouchableOpacity>
         ))}
@@ -122,7 +123,7 @@ export function DoctorsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 18, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
   chipActive: { borderColor: colors.blue, backgroundColor: colors.blueSoft },
@@ -134,4 +135,4 @@ const styles = StyleSheet.create({
   error: { color: colors.red, fontSize: 13, lineHeight: 19 },
   rowBetween: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   iconButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
-});
+}));

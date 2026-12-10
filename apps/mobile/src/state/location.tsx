@@ -1,3 +1,4 @@
+import { themed } from '../theme';
 import { showOnMap } from '../components/PlaceMap';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -239,12 +240,12 @@ export function CaregiverSharer() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   stopHit: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 8 },
-  barOk: { backgroundColor: '#e5f6ef' },
-  barWarn: { backgroundColor: '#fdf2dc' },
+  barOk: { backgroundColor: colors.greenSoft },
+  barWarn: { backgroundColor: colors.amberSoft },
   barText: { fontSize: 12, fontWeight: '700' },
-  warnText: { flex: 1, fontSize: 12, color: '#7a4f07', lineHeight: 16 },
+  warnText: { flex: 1, fontSize: 12, color: colors.amberInk, lineHeight: 16 },
   retry: { fontSize: 12, fontWeight: '800', color: colors.blue },
-});
+}));

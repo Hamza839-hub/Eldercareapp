@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { ProfileButton } from '../components/ProfilePhoto';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { LogOut, PhoneCall, ShieldCheck } from 'lucide-react';
 import type { SosIncident } from '@eldercare/shared';
@@ -42,7 +43,7 @@ export function Rail({
 
       {active && (
         <div className="person-switch">
-          <Avatar initials={senior?.initials ?? initialsOf(active.seniorName)} color={senior?.avatarColor} size={44} />
+          <Avatar initials={senior?.initials ?? initialsOf(active.seniorName)} photo={senior?.photo} color={senior?.avatarColor} size={44} />
           <div className="grow">
             {circles.length > 1 ? (
               <select aria-label="Choose who you are caring for" value={activeId} onChange={(event) => onPick(event.target.value)}>
@@ -68,7 +69,7 @@ export function Rail({
 
       <div className="rail-foot">
         <div className="me">
-          <Avatar initials={initialsOf(session?.name ?? 'EC')} color="#3f8fd8" size={34} />
+          <ProfileButton size={34} />
           <div><strong>{session?.name}</strong><small>{online ? 'Connected' : 'Offline'}</small></div>
         </div>
         <button className="nav-link" type="button" onClick={() => { logout(); navigate('/login'); }}>

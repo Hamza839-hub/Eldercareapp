@@ -1,3 +1,4 @@
+import { themed } from '../../theme';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
@@ -54,7 +55,7 @@ function stripePage(publishableKey: string, clientSecret: string, amountLabel: s
   var post = function (payload) { window.ReactNativeWebView.postMessage(JSON.stringify(payload)); };
   var stripe = Stripe(${JSON.stringify(publishableKey)});
   var elements = stripe.elements();
-  var card = elements.create('card', { hidePostalCode: true, style: { base: { fontSize: '16px', color: '#17293b' } } });
+  var card = elements.create('card', { hidePostalCode: true, style: { base: { fontSize: '16px', color: colors.text } } });
   card.mount('#card-element');
   var button = document.getElementById('pay');
   var errorBox = document.getElementById('error');
@@ -235,18 +236,18 @@ export function CardPaymentModal({
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(16,42,67,0.45)', justifyContent: 'flex-end' },
+const styles = themed(() => StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' },
   sheet: { backgroundColor: colors.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 20, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   title: { fontSize: 20, fontWeight: '800', color: colors.text },
   subtitle: { fontSize: 14, color: colors.muted, marginTop: 2 },
   amountBox: { backgroundColor: colors.blueSoft, borderRadius: 14, padding: 14 },
   amountLabel: { fontSize: 12, color: colors.muted, fontWeight: '600' },
-  amount: { fontSize: 28, fontWeight: '800', color: colors.navy, marginTop: 2 },
+  amount: { fontSize: 28, fontWeight: '800', color: colors.text, marginTop: 2 },
   center: { alignItems: 'center', paddingVertical: 28, gap: 10 },
   webWrap: { height: 230, borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: colors.border },
   web: { flex: 1, backgroundColor: colors.card },
   hint: { color: colors.muted, fontSize: 13, lineHeight: 19 },
   error: { color: colors.red, fontSize: 13, lineHeight: 19 },
-});
+}));

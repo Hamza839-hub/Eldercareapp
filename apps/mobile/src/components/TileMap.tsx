@@ -1,3 +1,4 @@
+import { themed } from '../theme';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Image, Linking, PanResponder, StyleSheet, Text, TouchableOpacity, View, type StyleProp, type ViewStyle } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -210,14 +211,14 @@ export function TileMap({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   map: { borderRadius: 16, backgroundColor: colors.blueSoft, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   pin: { position: 'absolute', width: 44, height: 44, borderRadius: 22, borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   pinText: { color: '#fff', fontSize: 11, fontWeight: '800' },
   empty: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', padding: 20, gap: 8 },
-  google: { position: 'absolute', left: 8, top: 8, height: 40, paddingHorizontal: 12, borderRadius: 20, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 6, shadowColor: '#0F172A', shadowOpacity: 0.15, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
+  google: { position: 'absolute', left: 8, top: 8, height: 40, paddingHorizontal: 12, borderRadius: 20, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 6, shadowColor: colors.shadow, shadowOpacity: 0.15, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
   googleText: { fontSize: 13, fontWeight: '800', color: colors.blue },
   controls: { position: 'absolute', right: 8, top: 8, gap: 6 },
-  ctl: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', shadowColor: '#0F172A', shadowOpacity: 0.15, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
-  attrib: { position: 'absolute', left: 6, bottom: 4, fontSize: 10, color: colors.body, backgroundColor: 'rgba(255,255,255,0.8)', paddingHorizontal: 4, borderRadius: 4 },
-});
+  ctl: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', shadowColor: colors.shadow, shadowOpacity: 0.15, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
+  attrib: { position: 'absolute', left: 6, bottom: 4, fontSize: 10, color: '#1f2937', backgroundColor: 'rgba(255,255,255,0.85)', paddingHorizontal: 4, borderRadius: 4 },
+}));

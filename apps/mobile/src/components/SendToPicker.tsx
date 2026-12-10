@@ -1,3 +1,4 @@
+import { themed } from '../theme';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { apiCall } from '../api/client';
@@ -50,13 +51,13 @@ export function SendToPicker({ seniorId, value, onChange }: { seniorId: string; 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { marginBottom: spacing.md },
   label: { fontSize: 14, fontWeight: '700', color: colors.body, marginBottom: 6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: { paddingVertical: 10, paddingHorizontal: 14, minHeight: 44, justifyContent: 'center', borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: '#fff' },
+  chip: { paddingVertical: 10, paddingHorizontal: 14, minHeight: 44, justifyContent: 'center', borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
   chipOn: { borderColor: colors.blue, backgroundColor: colors.blueSoft },
   chipText: { fontSize: 15, fontWeight: '700', color: colors.muted },
   chipTextOn: { color: colors.blue },
   hint: { fontSize: 14, lineHeight: 20, color: colors.muted, marginTop: 6 },
-});
+}));

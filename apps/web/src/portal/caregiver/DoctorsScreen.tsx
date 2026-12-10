@@ -56,7 +56,7 @@ export function DoctorsScreen() {
       <div className="m-chips">
         {data.seniors.map((item) => (
           <button key={item.id} type="button" onClick={() => setSeniorId(item.id)} className={seniorId === item.id ? 'm-chip active' : 'm-chip'}>
-            <Avatar initials={item.initials} color={item.avatarColor} size={24} />
+            <Avatar initials={item.initials} photo={item.photo} color={item.avatarColor} size={24} />
             <span>{item.name.split(' ')[0]}</span>
           </button>
         ))}

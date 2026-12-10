@@ -1,3 +1,4 @@
+import { themed } from '../../theme';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { apiCall } from '../../api/client';
@@ -81,8 +82,8 @@ export function PaymentsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   strong: { fontSize: 16, fontWeight: '800', color: colors.text },
   hint: { fontSize: 13, color: colors.muted, marginTop: 4 },
-});
+}));

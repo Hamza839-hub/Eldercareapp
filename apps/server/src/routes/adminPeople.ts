@@ -55,6 +55,7 @@ adminPeopleRouter.get(
         id: item.id,
         name: item.name,
         email: item.email,
+        photo: item.photo,
         disabled: Boolean(item.disabled),
         createdAt: item.createdAt,
         sharing: Boolean(item.share?.position && isFresh(item.share.position.at) && (!item.share.until || Date.parse(item.share.until) > Date.now())),
@@ -66,6 +67,7 @@ adminPeopleRouter.get(
       return {
         id: senior.id,
         name: senior.name,
+        photo: senior.photo,
         location: senior.location,
         battery: senior.battery,
         live: isFresh(senior.position?.at),
@@ -84,6 +86,7 @@ adminPeopleRouter.get(
       return {
         id: rider.id,
         name: rider.name,
+        photo: rider.photo,
         phone: rider.phone,
         status: rider.status,
         clearanceStatus: rider.clearanceStatus,

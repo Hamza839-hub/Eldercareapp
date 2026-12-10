@@ -63,11 +63,14 @@ export function Avatar({
   initials,
   color = '#3778c2',
   size = 40,
+  photo,
 }: {
   initials: string;
   color?: string;
   size?: number;
+  photo?: string;
 }) {
+  if (photo) return <img className="avatar avatar-photo" src={photo} alt="" style={{ width: size, height: size }} />;
   return (
     <span className="avatar" style={{ background: color, width: size, height: size, fontSize: size * 0.36 }}>
       {initials}

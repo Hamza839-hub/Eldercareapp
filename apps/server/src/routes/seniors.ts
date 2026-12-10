@@ -275,6 +275,7 @@ seniorsRouter.get(
         id: rider.id,
         name: rider.name,
         initials: rider.initials,
+        photo: rider.photo,
         rating: rider.rating,
         jobsCompleted: rider.jobsCompleted,
         status: rider.status,

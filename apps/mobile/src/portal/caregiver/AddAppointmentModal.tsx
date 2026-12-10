@@ -1,3 +1,4 @@
+import { themed } from '../../theme';
 import { useEffect, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -128,8 +129,8 @@ export function AddAppointmentModal({
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(16,42,67,0.45)', justifyContent: 'flex-end' },
+const styles = themed(() => StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' },
   sheet: { backgroundColor: colors.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxHeight: '92%', padding: 24 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   title: { fontSize: 20, fontWeight: '800', color: colors.text },
@@ -150,4 +151,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.blueSoft,
   },
   stepText: { flex: 1, textAlign: 'center', fontSize: 16, fontWeight: '700', color: colors.text },
-});
+}));

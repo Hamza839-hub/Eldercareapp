@@ -32,6 +32,8 @@ export interface AccountRecord {
   riderId?: string;
   /** An administrator suspended this account: it cannot sign in and open sessions end. */
   disabled?: boolean;
+  /** Custom profile picture as a small image data URL. Absent until the person adds one. */
+  photo?: string;
   /** Live location sharing for caregivers (seniors and riders share through their own endpoints). */
   share?: { until: string | null; position?: { lat: number; lng: number; accuracy?: number; at: string } };
   createdAt: string;

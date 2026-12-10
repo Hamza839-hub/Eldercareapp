@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { Link, Navigate } from 'react-router-dom';
 import { Bike, Check, HeartHandshake, UserRound } from 'lucide-react';
 import { useApp, homePath } from '../state/AppProvider';
@@ -45,6 +46,7 @@ export function Login() {
 
   return (
     <div className="auth-page">
+      <div className="theme-float"><ThemeToggle /></div>
       <div className="auth-art">
         <div className="brand">
           <Logo size={44} tone="light" />

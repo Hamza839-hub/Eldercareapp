@@ -45,6 +45,8 @@ export interface AccountUser {
   role: string;
   seniorIds: string[];
   riderId?: string;
+  /** Custom profile picture (small image data URL), if the person added one. */
+  photo?: string;
 }
 
 /** One senior circle the person belongs to, with the role and capabilities the server granted. */

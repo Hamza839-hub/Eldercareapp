@@ -1,3 +1,4 @@
+import { themed } from '../theme';
 import { useRef, useState } from 'react';
 import { Animated, PanResponder, StyleSheet, Vibration, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -60,9 +61,9 @@ export function SlideToConfirm({ title, onConfirm, tone = 'primary', disabled }:
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   track: { width: '100%', height: 56, borderRadius: radius.card, borderWidth: 1, justifyContent: 'center', padding: 3 },
   disabled: { opacity: 0.5 },
   label: { position: 'absolute', left: KNOB + 8, right: 12, textAlign: 'center', fontSize: 16, fontWeight: '800' },
   knob: { width: KNOB + 2, height: KNOB, borderRadius: radius.button + 2, alignItems: 'center', justifyContent: 'center' },
-});
+}));

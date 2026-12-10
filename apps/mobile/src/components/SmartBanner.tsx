@@ -1,3 +1,4 @@
+import { themed } from '../theme';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useMobile } from '../state/AppProvider';
@@ -6,11 +7,11 @@ import { colors, radius, spacing } from '../styles';
 
 type Live = { icon: keyof typeof MaterialIcons.glyphMap; text: string; tone: 'info' | 'warn' | 'urgent'; target?: string };
 
-const TONES = {
-  info: { bg: colors.blueSoft, line: colors.blueLine, ink: '#0B514B' },
-  warn: { bg: '#FEF3C7', line: '#FCD34D', ink: '#78350F' },
-  urgent: { bg: colors.redSoft, line: colors.redLine, ink: '#8F1D28' },
-} as const;
+const TONES = themed(() => ({
+  info: { bg: colors.blueSoft, line: colors.blueLine, ink: colors.blueInk },
+  warn: { bg: colors.amberSoft, line: colors.amberLine, ink: colors.amberInk },
+  urgent: { bg: colors.redSoft, line: colors.redLine, ink: colors.redInk },
+} as const));
 
 /** One slim line at the top of Home for the most useful live fact: rider ETA, a due medicine, or a chat request. */
 export function SmartBanner({ onNavigate }: { onNavigate?: (screen: string) => void }) {
@@ -48,7 +49,7 @@ export function SmartBanner({ onNavigate }: { onNavigate?: (screen: string) => v
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   banner: { minHeight: 44, marginHorizontal: spacing.md, marginBottom: spacing.sm, paddingHorizontal: 12, borderRadius: radius.button, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   text: { flex: 1, fontSize: 15, fontWeight: '800' },
-});
+}));

@@ -1,3 +1,4 @@
+import { themed } from '../../theme';
 import { useState } from 'react';
 import { Alert, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -25,7 +26,7 @@ export function SeniorChips({ value, onChange }: { value: string; onChange: (id:
           onPress={() => onChange(senior.id)}
           style={[styles.chip, value === senior.id && styles.chipActive]}
         >
-          <Avatar initials={senior.initials} color={senior.avatarColor} size={24} />
+          <Avatar initials={senior.initials} photo={senior.photo} color={senior.avatarColor} size={24} />
           <Text style={[styles.chipText, value === senior.id && styles.chipTextActive]}>{senior.name.split(' ')[0]}</Text>
         </TouchableOpacity>
       ))}
@@ -82,7 +83,7 @@ export function CaregiverHome({ onNavigate }: { onNavigate: (screen: string) => 
       <Card>
         <View style={styles.rowBetween}>
           <View style={styles.row}>
-            <Avatar initials={senior.initials} color={senior.avatarColor} size={44} />
+            <Avatar initials={senior.initials} photo={senior.photo} color={senior.avatarColor} size={44} />
             <View>
               <Text style={styles.strong}>{senior.name}</Text>
               <Text style={styles.hint}>{senior.location} · {senior.lastSeen}</Text>
@@ -313,7 +314,7 @@ export function MedsScreen() {
   );
 }
 
-const metrics: { key: VitalMetric; label: string; color: string }[] = [
+const metricsNow = (): { key: VitalMetric; label: string; color: string }[] => [
   { key: 'bloodPressure', label: 'Blood pressure', color: colors.blue },
   { key: 'bloodSugar', label: 'Blood sugar', color: colors.teal },
   { key: 'temperature', label: 'Temperature', color: colors.amber },
@@ -358,13 +359,13 @@ export function TrendsScreen() {
   return (
     <Screen title="Shared Care Log" subtitle="Health trends over time">
       <SeniorChips value={seniorId} onChange={setSeniorId} />
-      <Tabs items={metrics.map((item) => item.key)} value={metric} onChange={setMetric} />
+      <Tabs items={metricsNow().map((item) => item.key)} value={metric} onChange={setMetric} />
       <Card>
-        <Text style={styles.strong}>{metrics.find((item) => item.key === metric)?.label}</Text>
+        <Text style={styles.strong}>{metricsNow().find((item) => item.key === metric)?.label}</Text>
         <View style={styles.chart}>
           {points.map((point) => (
             <View key={point.id} style={styles.chartColumn}>
-              <View style={[styles.chartBar, { height: (point.value / max) * 110, backgroundColor: metrics.find((item) => item.key === metric)?.color }]} />
+              <View style={[styles.chartBar, { height: (point.value / max) * 110, backgroundColor: metricsNow().find((item) => item.key === metric)?.color }]} />
               <Text style={styles.chartLabel}>{point.date.replace('May ', '')}</Text>
             </View>
           ))}
@@ -605,11 +606,11 @@ export function MoreScreen({ onNavigate }: { onNavigate: (screen: string) => voi
 
 export const caregiverRole: MobileRole = 'caregiver';
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   stepsBox: { gap: 4, backgroundColor: colors.blueSoft, borderRadius: 10, padding: 10 },
   nextDose: { color: colors.blue, fontWeight: '700', fontSize: 13 },
   chips: { flexGrow: 0, marginBottom: 12 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 7, paddingHorizontal: 12, borderRadius: 999, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, marginRight: 8 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 7, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, marginRight: 8 },
   chipActive: { borderColor: colors.blue, backgroundColor: colors.blueSoft },
   chipText: { fontSize: 14, fontWeight: '700', color: colors.muted },
   chipTextActive: { color: colors.blue },
@@ -619,11 +620,11 @@ const styles = StyleSheet.create({
   hint: { fontSize: 13, color: colors.muted, marginTop: 4 },
   divider: { height: 1, backgroundColor: colors.border, marginVertical: 12 },
   quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  quick: { width: '47%', backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, borderRadius: 13, padding: 16, gap: 8 },
+  quick: { width: '47%', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 13, padding: 16, gap: 8 },
   quickText: { fontSize: 13, fontWeight: '700', color: colors.text },
   chart: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 150, marginTop: 14 },
   chartColumn: { alignItems: 'center', flex: 1 },
   chartBar: { width: '70%', minHeight: 8, borderRadius: 6 },
   chartLabel: { fontSize: 9, color: colors.muted, marginTop: 5 },
-  moreRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, borderRadius: 13, padding: 14, marginBottom: 10 },
-});
+  moreRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 13, padding: 14, marginBottom: 10 },
+}));

@@ -102,7 +102,7 @@ export function RiderAlertsScreen() {
             <Card key={incident.id} style={{ borderColor: colors.red }}>
               <div className="m-row-between">
                 <div className="m-row" style={{ flexWrap: 'nowrap' }}>
-                  <Avatar initials={senior?.initials ?? '?'} color={colors.red} size={42} />
+                  <Avatar initials={senior?.initials ?? '?'} photo={senior?.photo} color={colors.red} size={42} />
                   <div>
                     <p className="m-strong">{senior?.name ?? incident.seniorId}</p>
                     <p style={hint}>{incident.id} · {incident.triggeredAt}</p>

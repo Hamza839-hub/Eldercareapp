@@ -1,3 +1,4 @@
+import { themed } from '../../theme';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -145,7 +146,7 @@ export function EmergencyCardModal({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: colors.bg },
   sheet: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 20, paddingTop: 52, paddingBottom: 12, gap: 10 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -156,4 +157,4 @@ const styles = StyleSheet.create({
   hint: { color: colors.muted, fontSize: 13, lineHeight: 18 },
   error: { color: colors.red, fontSize: 13, lineHeight: 19 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-});
+}));

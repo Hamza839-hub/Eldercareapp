@@ -5,14 +5,14 @@ import { Avatar, Badge, Button, Card, Empty, Field, Modal, Notice, Tabs } from '
 import { useApp } from '../state/AppProvider';
 
 type Link = { seniorId: string; name: string; circleRole: string };
-type Caregiver = { id: string; name: string; email: string; disabled: boolean; createdAt: string; sharing: boolean; seniors: Link[] };
+type Caregiver = { id: string; name: string; photo?: string; email: string; disabled: boolean; createdAt: string; sharing: boolean; seniors: Link[] };
 type SeniorRow = {
-  id: string; name: string; location: string; battery: number | null; live: boolean; lastSeen: string; openRequests: number; riderIds: string[];
+  id: string; name: string; photo?: string; location: string; battery: number | null; live: boolean; lastSeen: string; openRequests: number; riderIds: string[];
   login: { id: string; email: string; disabled: boolean } | null;
   caregivers: Array<{ id: string; name: string; circleRole: string }>;
 };
 type RiderRow = {
-  id: string; name: string; phone: string; status: string; clearanceStatus: string; clearanceLimit: number; rating: number; jobsCompleted: number; live: boolean; openJobs: number;
+  id: string; name: string; photo?: string; phone: string; status: string; clearanceStatus: string; clearanceLimit: number; rating: number; jobsCompleted: number; live: boolean; openJobs: number;
   login: { id: string; email: string; disabled: boolean } | null;
   seniors: Array<{ id: string; name: string }>;
 };
@@ -89,7 +89,7 @@ export function People() {
             {caregivers.length === 0 && <Empty title="No caregivers found" hint="Add one, or they sign up themselves." />}
             {caregivers.map((person) => (
               <div className="list-item people-item" key={person.id}>
-                <Avatar initials={initialsOf(person.name)} color="#1d5fa8" size={40} />
+                <Avatar initials={initialsOf(person.name)} photo={person.photo} color="#1d5fa8" size={40} />
                 <div className="item-main">
                   <strong>{person.name}</strong>
                   <small>{person.email}</small>
@@ -122,7 +122,7 @@ export function People() {
             {seniors.length === 0 && <Empty title="No seniors found" />}
             {seniors.map((senior) => (
               <div className="list-item people-item" key={senior.id}>
-                <Avatar initials={initialsOf(senior.name)} color="#0f6b4a" size={40} />
+                <Avatar initials={initialsOf(senior.name)} photo={senior.photo} color="#0f6b4a" size={40} />
                 <div className="item-main">
                   <strong>{senior.name}</strong>
                   <small>{senior.location || 'No address yet'}{senior.battery !== null ? ` · battery ${senior.battery}%` : ''}</small>
@@ -148,7 +148,7 @@ export function People() {
             {riders.length === 0 && <Empty title="No riders found" />}
             {riders.map((rider) => (
               <div className="list-item people-item" key={rider.id}>
-                <Avatar initials={initialsOf(rider.name)} color="#5a35a5" size={40} />
+                <Avatar initials={initialsOf(rider.name)} photo={rider.photo} color="#5a35a5" size={40} />
                 <div className="item-main">
                   <strong>{rider.name}</strong>
                   <small>{rider.login?.email ?? 'No login'}{rider.phone ? ` · ${rider.phone}` : ''}</small>

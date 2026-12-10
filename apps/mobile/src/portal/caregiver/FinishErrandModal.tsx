@@ -1,3 +1,4 @@
+import { themed } from '../../theme';
 import { useEffect, useState } from 'react';
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useMobile } from '../../state/AppProvider';
@@ -37,11 +38,11 @@ export function FinishErrandModal({ request, onClose }: { request: { id: string;
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(16,42,67,0.5)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 8 },
+const styles = themed(() => StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' },
+  sheet: { backgroundColor: colors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 8 },
   title: { fontSize: 19, fontWeight: '800', color: colors.text },
   hint: { fontSize: 14, color: colors.muted, lineHeight: 20, marginBottom: 6 },
   cancel: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   cancelText: { color: colors.blue, fontWeight: '700', fontSize: 15 },
-});
+}));

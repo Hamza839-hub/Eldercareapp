@@ -1,6 +1,7 @@
 import './lib/alertWeb';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { App } from './App';
+import { ThemeBoundary } from './components/ThemeBoundary';
 import { PlaceMapHost } from './components/PlaceMap';
 import { MobileProvider } from './state/AppProvider';
 import { DmProvider } from './state/dm';
@@ -13,8 +14,10 @@ export default function Main() {
       <TextScaleProvider>
       <MobileProvider>
         <DmProvider>
-          <App />
-          <PlaceMapHost />
+          <ThemeBoundary>
+            <App />
+            <PlaceMapHost />
+          </ThemeBoundary>
         </DmProvider>
       </MobileProvider>
       </TextScaleProvider>

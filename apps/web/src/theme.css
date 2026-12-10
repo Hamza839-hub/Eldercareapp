@@ -1,0 +1,377 @@
+/*
+ * Light and dark themes. Every colour in the stylesheets is a --c-<hex> variable (--cb-<hex> when used as a
+ * background) whose light value is the original colour, so light looks exactly as before. In dark, ink goes
+ * light and surfaces go dark; dark panels and brand fills keep their colour. Chosen with html[data-theme]
+ * (see lib/theme.ts).
+ */
+:root {
+  --c-0c2236: #0c2236;
+  --c-0f2b45: #0f2b45;
+  --c-0f5039: #0f5039;
+  --c-0f5a3f: #0f5a3f;
+  --c-0f6b4a: #0f6b4a;
+  --c-102a43: #102a43;
+  --c-123f72: #123f72;
+  --c-14283b: #14283b;
+  --c-17293b: #17293b;
+  --c-174f8e: #174f8e;
+  --c-17704f: #17704f;
+  --c-1b3d5c: #1b3d5c;
+  --c-1d5fa8: #1d5fa8;
+  --c-1f9d6b: #1f9d6b;
+  --c-2b1c00: #2b1c00;
+  --c-2b6cb0: #2b6cb0;
+  --c-2c7a7b: #2c7a7b;
+  --c-2f70b6: #2f70b6;
+  --c-2f78b8: #2f78b8;
+  --c-35506a: #35506a;
+  --c-3a4a5c: #3a4a5c;
+  --c-3a7cc4: #3a7cc4;
+  --c-3d5166: #3d5166;
+  --c-3f8fd8: #3f8fd8;
+  --c-4286cc: #4286cc;
+  --c-46a5a1: #46a5a1;
+  --c-4a90d9: #4a90d9;
+  --c-4b2a8a: #4b2a8a;
+  --c-4ea3e0: #4ea3e0;
+  --c-4f3bb0: #4f3bb0;
+  --c-56677a: #56677a;
+  --c-5a35a5: #5a35a5;
+  --c-5aa0e6: #5aa0e6;
+  --c-5d7085: #5d7085;
+  --c-5ed6a4: #5ed6a4;
+  --c-64748b: #64748b;
+  --c-6a55c4: #6a55c4;
+  --c-6f121c: #6f121c;
+  --c-7a5af8: #7a5af8;
+  --c-7c5200: #7c5200;
+  --c-7e1620: #7e1620;
+  --c-7f97ae: #7f97ae;
+  --c-8a1c2b: #8a1c2b;
+  --c-8a97a6: #8a97a6;
+  --c-8a98a8: #8a98a8;
+  --c-8ab8e4: #8ab8e4;
+  --c-8b9bad: #8b9bad;
+  --c-8cc3f0: #8cc3f0;
+  --c-8ea2b7: #8ea2b7;
+  --c-8fa5bb: #8fa5bb;
+  --c-8fa6bd: #8fa6bd;
+  --c-9181e8: #9181e8;
+  --c-97a8b9: #97a8b9;
+  --c-992b3b: #992b3b;
+  --c-9ccfb7: #9ccfb7;
+  --c-9db4cb: #9db4cb;
+  --c-a9bfd4: #a9bfd4;
+  --c-a9c0d6: #a9c0d6;
+  --c-aebdcd: #aebdcd;
+  --c-b0222f: #b0222f;
+  --c-b07a00: #b07a00;
+  --c-b0bac6: #b0bac6;
+  --c-b4233a: #b4233a;
+  --c-b4c8db: #b4c8db;
+  --c-b6c4d3: #b6c4d3;
+  --c-b7cde1: #b7cde1;
+  --c-b8c8d8: #b8c8d8;
+  --c-b8cde2: #b8cde2;
+  --c-b9c8d8: #b9c8d8;
+  --c-b9dfca: #b9dfca;
+  --c-bcd0e4: #bcd0e4;
+  --c-bcd1e4: #bcd1e4;
+  --c-bcd7f1: #bcd7f1;
+  --c-c33b4d: #c33b4d;
+  --c-c3d6e8: #c3d6e8;
+  --c-c6d8ea: #c6d8ea;
+  --c-c7d7e7: #c7d7e7;
+  --c-c8d6e4: #c8d6e4;
+  --c-cbd5e1: #cbd5e1;
+  --c-cdeadb: #cdeadb;
+  --c-cfdbe8: #cfdbe8;
+  --c-cfe0f2: #cfe0f2;
+  --c-cfe2f6: #cfe2f6;
+  --c-d3e0ec: #d3e0ec;
+  --c-d5e0ec: #d5e0ec;
+  --c-d7e5f1: #d7e5f1;
+  --c-d9e6ec: #d9e6ec;
+  --c-dce7f2: #dce7f2;
+  --c-e0d4f6: #e0d4f6;
+  --c-e2e8f0: #e2e8f0;
+  --c-e2e9f1: #e2e9f1;
+  --c-e36a70: #e36a70;
+  --c-e3f4ec: #e3f4ec;
+  --c-e5f6ef: #e5f6ef;
+  --c-e6cf94: #e6cf94;
+  --c-e6edf4: #e6edf4;
+  --c-e7a6ad: #e7a6ad;
+  --c-e7eef6: #e7eef6;
+  --c-e8a33a: #e8a33a;
+  --c-e8edf3: #e8edf3;
+  --c-e8eef4: #e8eef4;
+  --c-e8f2fc: #e8f2fc;
+  --c-e9f0f4: #e9f0f4;
+  --c-eaf0f6: #eaf0f6;
+  --c-eaf2fb: #eaf2fb;
+  --c-ece8fb: #ece8fb;
+  --c-eef1f5: #eef1f5;
+  --c-eef2f6: #eef2f6;
+  --c-eef5fc: #eef5fc;
+  --c-efc4c9: #efc4c9;
+  --c-efeaff: #efeaff;
+  --c-f0eafb: #f0eafb;
+  --c-f2d4d9: #f2d4d9;
+  --c-f2f6fa: #f2f6fa;
+  --c-f3b8c0: #f3b8c0;
+  --c-f3f6fa: #f3f6fa;
+  --c-f5c6cd: #f5c6cd;
+  --c-f5f8fb: #f5f8fb;
+  --c-f5f9fe: #f5f9fe;
+  --c-f6f9fc: #f6f9fc;
+  --c-f7f9fc: #f7f9fc;
+  --c-fbfdff: #fbfdff;
+  --c-fcf0d3: #fcf0d3;
+  --c-fde9ec: #fde9ec;
+  --c-fdecee: #fdecee;
+  --c-fdf2dc: #fdf2dc;
+  --c-ffffff: #ffffff;
+  --cb-0c2236: #0c2236;
+  --cb-0f2b45: #0f2b45;
+  --cb-0f5a3f: #0f5a3f;
+  --cb-0f6b4a: #0f6b4a;
+  --cb-102a43: #102a43;
+  --cb-14283b: #14283b;
+  --cb-174f8e: #174f8e;
+  --cb-17704f: #17704f;
+  --cb-1b3d5c: #1b3d5c;
+  --cb-1d5fa8: #1d5fa8;
+  --cb-2b6cb0: #2b6cb0;
+  --cb-2c7a7b: #2c7a7b;
+  --cb-2f70b6: #2f70b6;
+  --cb-2f78b8: #2f78b8;
+  --cb-3a7cc4: #3a7cc4;
+  --cb-3f8fd8: #3f8fd8;
+  --cb-4286cc: #4286cc;
+  --cb-46a5a1: #46a5a1;
+  --cb-4a90d9: #4a90d9;
+  --cb-5a35a5: #5a35a5;
+  --cb-6a55c4: #6a55c4;
+  --cb-7c5200: #7c5200;
+  --cb-b0222f: #b0222f;
+  --cb-b4233a: #b4233a;
+  --cb-c33b4d: #c33b4d;
+  --cb-e8a33a: #e8a33a;
+}
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --c-0c2236: #d4e2ef;
+  --c-0f2b45: #c8daea;
+  --c-0f5039: #c0e9da;
+  --c-0f5a3f: #b8e7d6;
+  --c-0f6b4a: #abe5d0;
+  --c-102a43: #cadaea;
+  --c-123f72: #a5c2e2;
+  --c-14283b: #cfdce8;
+  --c-17293b: #cfdae5;
+  --c-174f8e: #2171cb;
+  --c-17704f: #a6dec9;
+  --c-1b3d5c: #b5cade;
+  --c-1d5fa8: #3182db;
+  --c-1f9d6b: #2ed693;
+  --c-2b1c00: #f9f0de;
+  --c-2b6cb0: #4f90d4;
+  --c-2c7a7b: #3faeb0;
+  --c-2f70b6: #5894d4;
+  --c-2f78b8: #5a9bd5;
+  --c-35506a: #4d749a;
+  --c-3a4a5c: #b1bbc6;
+  --c-3a7cc4: #71a1d5;
+  --c-3d5166: #587493;
+  --c-3f8fd8: #7ab2e4;
+  --c-4286cc: #7aaadb;
+  --c-46a5a1: #70c2bf;
+  --c-4a90d9: #85b4e5;
+  --c-4b2a8a: #693bc1;
+  --c-4ea3e0: #3979a6;
+  --c-4f3bb0: #7867cc;
+  --c-56677a: #909fb1;
+  --c-5a35a5: #7d58c9;
+  --c-5aa0e6: #32679c;
+  --c-5d7085: #9aa8b8;
+  --c-5ed6a4: #3f9a74;
+  --c-64748b: #a3adbd;
+  --c-6a55c4: #988ad6;
+  --c-6f121c: #e2a8ae;
+  --c-7a5af8: #3a229b;
+  --c-7c5200: #eed4a0;
+  --c-7e1620: #dd9ca2;
+  --c-7f97ae: #5e7082;
+  --c-8a1c2b: #c5283d;
+  --c-8a97a6: #646e79;
+  --c-8a98a8: #626d79;
+  --c-8ab8e4: #2e5275;
+  --c-8b9bad: #5e6a78;
+  --c-8cc3f0: #224f73;
+  --c-8ea2b7: #556474;
+  --c-8fa5bb: #516273;
+  --c-8fa6bd: #506173;
+  --c-9181e8: #382b7c;
+  --c-97a8b9: #525f6c;
+  --c-992b3b: #ca4255;
+  --c-9ccfb7: #3f6754;
+  --c-9db4cb: #425466;
+  --c-a9bfd4: #394a5b;
+  --c-a9c0d6: #37495b;
+  --c-aebdcd: #3f4b57;
+  --c-b0222f: #da3f4e;
+  --c-b07a00: #f7ab00;
+  --c-b0bac6: #454d56;
+  --c-b4233a: #db445c;
+  --c-b4c8db: #314252;
+  --c-b6c4d3: #384450;
+  --c-b7cde1: #2c3e4f;
+  --c-b8c8d8: #34414e;
+  --c-b8cde2: #2b3c4e;
+  --c-b9c8d8: #34404d;
+  --c-b9dfca: #2d4d3c;
+  --c-bcd0e4: #28394a;
+  --c-bcd1e4: #283a4a;
+  --c-bcd7f1: #1c344b;
+  --c-c33b4d: #d4717e;
+  --c-c3d6e8: #243544;
+  --c-c6d8ea: #223242;
+  --c-c7d7e7: #253341;
+  --c-c8d6e4: #273440;
+  --c-cbd5e1: #2a333d;
+  --c-cdeadb: #213c2e;
+  --c-cfdbe8: #232e3a;
+  --c-cfe0f2: #19293a;
+  --c-cfe2f6: #15273b;
+  --c-d3e0ec: #1f2b37;
+  --c-d5e0ec: #1f2935;
+  --c-d7e5f1: #192733;
+  --c-d9e6ec: #1f2b31;
+  --c-dce7f2: #202d39;
+  --c-e0d4f6: #201437;
+  --c-e2e8f0: #232a33;
+  --c-e2e9f1: #212a33;
+  --c-e36a70: #8f3237;
+  --c-e3f4ec: #1e3329;
+  --c-e5f6ef: #1b3229;
+  --c-e6cf94: #6c5a2b;
+  --c-e6edf4: #1e2730;
+  --c-e7a6ad: #5d282d;
+  --c-e7eef6: #1b2530;
+  --c-e8a33a: #efc17a;
+  --c-e8edf3: #1f262e;
+  --c-e8eef4: #1e262e;
+  --c-e8f2fc: #132333;
+  --c-e9f0f4: #1e282d;
+  --c-eaf0f6: #1c242d;
+  --c-eaf2fb: #142130;
+  --c-ece8fb: #1b1432;
+  --c-eef1f5: #1e2229;
+  --c-eef2f6: #1c2329;
+  --c-eef5fc: #13202d;
+  --c-efc4c9: #441d21;
+  --c-efeaff: #160d34;
+  --c-f0eafb: #1e1430;
+  --c-f2d4d9: #36191e;
+  --c-f2f6fa: #171f27;
+  --c-f3b8c0: #4e1a21;
+  --c-f3f6fa: #171e26;
+  --c-f5c6cd: #42171d;
+  --c-f5f8fb: #161d25;
+  --c-f5f9fe: #0e1a2a;
+  --c-f6f9fc: #141c25;
+  --c-f7f9fc: #141a24;
+  --c-fbfdff: #0a1928;
+  --c-fcf0d3: #433615;
+  --c-fde9ec: #331116;
+  --c-fdecee: #301114;
+  --c-fdf2dc: #3d2f12;
+  --c-ffffff: #151c26;
+  --cb-0c2236: #0c2236;
+  --cb-0f2b45: #0f2b45;
+  --cb-0f5a3f: #0f5a3f;
+  --cb-0f6b4a: #0f6b4a;
+  --cb-102a43: #102a43;
+  --cb-14283b: #14283b;
+  --cb-174f8e: #174f8e;
+  --cb-17704f: #17704f;
+  --cb-1b3d5c: #1b3d5c;
+  --cb-1d5fa8: #1d5fa8;
+  --cb-2b6cb0: #2b6cb0;
+  --cb-2c7a7b: #2c7a7b;
+  --cb-2f70b6: #2f70b6;
+  --cb-2f78b8: #2f78b8;
+  --cb-3a7cc4: #3a7cc4;
+  --cb-3f8fd8: #3f8fd8;
+  --cb-4286cc: #4286cc;
+  --cb-46a5a1: #46a5a1;
+  --cb-4a90d9: #4a90d9;
+  --cb-5a35a5: #5a35a5;
+  --cb-6a55c4: #6a55c4;
+  --cb-7c5200: #7c5200;
+  --cb-b0222f: #b0222f;
+  --cb-b4233a: #b4233a;
+  --cb-c33b4d: #c33b4d;
+  --cb-e8a33a: #e8a33a;
+  --ink: #cfdce8;
+  --ink-2: #587493;
+  --muted: #acb6c1;
+  --line: #1e262f;
+  --line-soft: #1e252d;
+  --bg: #161b25;
+  --surface: #151c26;
+  --sunken: #141a24;
+  --navy: #102a43;
+  --navy-2: #1b3d5c;
+  --brand: #3182db;
+  --brand-hover: #2171cb;
+  --brand-soft: #162433;
+  --ok: #a6dec9;
+  --ok-soft: #1f3429;
+  --warn: #eed4a0;
+  --warn-soft: #433615;
+  --danger: #da3f4e;
+  --danger-hover: #cf2637;
+  --danger-soft: #321316;
+  --blue: #4f90d4;
+  --blue-soft: #132333;
+  --teal: #2c7a7b;
+  --card: #151c26;
+  --text: #cfdae5;
+  --border: #1f2731;
+  --green: #30c48f;
+  --amber: #eaa535;
+  --red: #df828e;
+  --purple: #3a229b;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-lift: 0 2px 4px rgba(0, 0, 0, 0.5), 0 14px 32px rgba(0, 0, 0, 0.55);
+  --shadow-pop: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 32px rgba(0, 0, 0, 0.6);
+}
+html[data-theme='dark'] ::selection { background: #1f4d6d; color: #f1f5f9; }
+html[data-theme='dark'] .leaflet-tile-pane { filter: brightness(0.85) contrast(1.05); }
+.theme-float { position: fixed; top: 12px; right: 12px; z-index: 50; }
+.theme-toggle { white-space: nowrap; }
+.sidebar-foot .theme-toggle { width: 100%; justify-content: flex-start; margin-bottom: 8px; }
+
+/* ---- Dark fixes for places that use translucent white or native controls ---- */
+html[data-theme='dark'] .topbar { background: rgba(14, 22, 38, 0.92); }
+html[data-theme='dark'] .map-legend,
+html[data-theme='dark'] .m-fmap-legend { background: rgba(17, 26, 43, 0.92); color: #cbd5e1; }
+html[data-theme='dark'] select,
+html[data-theme='dark'] input:not([type='checkbox']):not([type='radio']),
+html[data-theme='dark'] textarea { background-color: #0f172a; color: #e2e8f0; border-color: #334155; }
+html[data-theme='dark'] select option { background: #0f172a; color: #e2e8f0; }
+html[data-theme='dark'] input::placeholder, html[data-theme='dark'] textarea::placeholder { color: #64748b; }
+html[data-theme='dark'] .btn-danger { background: #c33b4d; color: #fff; }
+html[data-theme='dark'] .rail .nav-link.muted,
+html[data-theme='dark'] .sidebar .nav-link.muted { color: #b4c8db; }
+
+/* Profile pictures */
+.avatar-photo { object-fit: cover; border-radius: 50%; display: inline-block; flex: 0 0 auto; background: var(--sunken, #e5edf5); }
+.profile-btn { position: relative; display: inline-flex; padding: 0; border: 0; background: transparent; border-radius: 50%; cursor: pointer; flex: none; }
+.profile-btn:focus-visible { outline: 3px solid var(--brand, #1d5fa8); outline-offset: 2px; }
+.profile-cam { position: absolute; right: -3px; bottom: -3px; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; background: var(--brand, #1d5fa8); color: #fff; border: 1.5px solid var(--surface, #fff); }
+.photo-edit { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.photo-edit .muted { margin: 0; }
+.photo-actions { display: grid; gap: 8px; width: 100%; margin-top: 6px; }

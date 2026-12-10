@@ -1,3 +1,4 @@
+import { themed } from '../../theme';
 import { useEffect, useState } from 'react';
 import { Modal, Share, StyleSheet, Text, TouchableOpacity, View, ScrollView } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -252,8 +253,8 @@ export function InviteModal({
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(16,42,67,0.45)', justifyContent: 'flex-end' },
+const styles = themed(() => StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' },
   sheet: { backgroundColor: colors.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxHeight: '92%', padding: 20, gap: 10 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: 20, fontWeight: '800', color: colors.text, flex: 1 },
@@ -264,5 +265,5 @@ const styles = StyleSheet.create({
   hint: { color: colors.muted, fontSize: 13, lineHeight: 18 },
   error: { color: colors.red, fontSize: 13, lineHeight: 19 },
   codeBox: { backgroundColor: colors.blueSoft, borderRadius: 16, paddingVertical: 22, alignItems: 'center' },
-  code: { fontSize: 34, fontWeight: '800', letterSpacing: 6, color: colors.navy },
-});
+  code: { fontSize: 34, fontWeight: '800', letterSpacing: 6, color: colors.text },
+}));

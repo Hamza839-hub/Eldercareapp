@@ -1,3 +1,4 @@
+import { themed } from '../../theme';
 import { useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -189,8 +190,8 @@ export function AddMedicineModal({
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(16,42,67,0.45)', justifyContent: 'flex-end' },
+const styles = themed(() => StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' },
   sheet: { backgroundColor: colors.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxHeight: '90%', padding: 20 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   title: { fontSize: 20, fontWeight: '800', color: colors.text },
@@ -202,4 +203,4 @@ const styles = StyleSheet.create({
   steps: { gap: 10 },
   stepRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-end' },
   remove: { paddingBottom: 14 },
-});
+}));

@@ -1,13 +1,14 @@
+import { themed } from '../theme';
 import { StyleSheet, Text, View } from 'react-native';
 import type { DmRole } from '@eldercare/shared';
 import { colors } from '../styles';
 
 export const DM_ROLE_LABEL: Record<DmRole, string> = { senior: 'Senior', caregiver: 'Caregiver', rider: 'Rider' };
-const TINT: Record<DmRole, { bg: string; fg: string }> = {
-  caregiver: { bg: '#e6f0fa', fg: '#174f8e' },
-  senior: { bg: '#e3f4ec', fg: '#0f5039' },
-  rider: { bg: '#f0eafb', fg: '#4b2a8a' },
-};
+const TINT: Record<DmRole, { bg: string; fg: string }> = themed(() => ({
+  caregiver: { bg: colors.blueSoft, fg: colors.blue },
+  senior: { bg: colors.greenSoft, fg: colors.greenInk },
+  rider: { bg: colors.purpleSoft, fg: colors.purpleInk },
+}));
 
 /** A small role label next to a name. */
 export function RoleTag({ role }: { role: DmRole }) {
@@ -20,7 +21,7 @@ export function RoleTag({ role }: { role: DmRole }) {
 
 /** The dot shown on a person: green when online. */
 export function OnlineDot({ online }: { online: boolean }) {
-  return <View style={[styles.dot, { backgroundColor: online ? '#22a06b' : '#c4c9d1' }]} accessibilityLabel={online ? 'Online' : 'Offline'} />;
+  return <View style={[styles.dot, { backgroundColor: online ? '#22a06b' : colors.border }]} accessibilityLabel={online ? 'Online' : 'Offline'} />;
 }
 
 /** Time for today's messages, short date for older ones. */
@@ -31,8 +32,8 @@ export function shortTime(iso: string): string {
   return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   tag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
   tagText: { fontSize: 12, fontWeight: '700' },
   dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5, borderColor: colors.card },
-});
+}));

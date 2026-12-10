@@ -61,7 +61,8 @@ export function Badge({ label, tone = 'blue' }: { label: string; tone?: Tone }) 
   return <span className={`m-badge m-badge-${tone}`}>{label.replaceAll('_', ' ')}</span>;
 }
 
-export function Avatar({ initials, color = colors.blue, size = 38 }: { initials: string; color?: string; size?: number }) {
+export function Avatar({ initials, color = colors.blue, size = 38, photo }: { initials: string; color?: string; size?: number; photo?: string }) {
+  if (photo) return <img className="m-avatar avatar-photo" src={photo} alt="" style={{ width: size, height: size }} />;
   return (
     <span className="m-avatar" style={{ background: color, width: size, height: size, fontSize: size * 0.36 }}>
       {initials}

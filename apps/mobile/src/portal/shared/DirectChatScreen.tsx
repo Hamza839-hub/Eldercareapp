@@ -1,3 +1,4 @@
+import { themed } from '../../theme';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -215,14 +216,14 @@ export function DirectChatScreen({ connectionId, onBack }: { connectionId: strin
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.bg },
   grow: { flex: 1 },
   pad: { padding: spacing.md, gap: spacing.sm },
   back: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48, paddingHorizontal: spacing.md },
   backText: { fontSize: 16, fontWeight: '700', color: colors.blue },
   backIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: colors.border },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.border },
   nameLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   name: { fontSize: 18, fontWeight: '800', color: colors.text, flexShrink: 1 },
   hint: { fontSize: 14, color: colors.muted, lineHeight: 20 },
@@ -230,7 +231,7 @@ const styles = StyleSheet.create({
   logContent: { padding: spacing.md, gap: 10 },
   row: { flexDirection: 'row' },
   rowMine: { justifyContent: 'flex-end' },
-  bubble: { maxWidth: '84%', padding: 10, borderRadius: 16, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, gap: 2 },
+  bubble: { maxWidth: '84%', padding: 10, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, gap: 2 },
   bubbleMine: { backgroundColor: colors.blue, borderColor: colors.blue },
   bubblePreview: { backgroundColor: colors.blueSoft, borderColor: colors.blueLine },
   messageText: { fontSize: 16, lineHeight: 22, color: colors.text },
@@ -241,9 +242,9 @@ const styles = StyleSheet.create({
   error: { color: colors.red, fontSize: 14, paddingHorizontal: spacing.md },
   actions: { gap: spacing.sm },
   form: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  input: { flex: 1, minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: 24, paddingHorizontal: 16, backgroundColor: '#fff' },
+  input: { flex: 1, minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: 24, paddingHorizontal: 16, backgroundColor: colors.card },
   inputText: { fontSize: 16, color: colors.text },
   locked: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.field },
   send: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' },
   sendOff: { opacity: 0.5 },
-});
+}));

@@ -33,7 +33,7 @@ export function SeniorChips({ value, onChange }: { value: string; onChange: (id:
     <div className="m-chips">
       {data.seniors.map((senior) => (
         <button key={senior.id} type="button" onClick={() => onChange(senior.id)} className={value === senior.id ? 'm-chip active' : 'm-chip'}>
-          <Avatar initials={senior.initials} color={senior.avatarColor} size={24} />
+          <Avatar initials={senior.initials} photo={senior.photo} color={senior.avatarColor} size={24} />
           <span>{senior.name.split(' ')[0]}</span>
         </button>
       ))}
@@ -88,7 +88,7 @@ export function CaregiverHome({ onNavigate }: { onNavigate: (screen: string) => 
       <Card>
         <div className="m-rowb">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Avatar initials={senior.initials} color={senior.avatarColor} size={44} />
+            <Avatar initials={senior.initials} photo={senior.photo} color={senior.avatarColor} size={44} />
             <div>
               <p className="m-strong">{senior.name}</p>
               <p className="m-sub" style={{ marginTop: 0 }}>{senior.location} · {senior.lastSeen}</p>

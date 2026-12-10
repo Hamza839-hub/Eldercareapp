@@ -1,3 +1,4 @@
+import { themed } from '../theme';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import type { DmPerson, DmRole } from '@eldercare/shared';
@@ -116,11 +117,11 @@ export function MessageButton({ personId, seniorId, role, name, onOpened }: { pe
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   button: { minHeight: 44, paddingHorizontal: 16, borderRadius: 12, borderWidth: 1, borderColor: colors.blueLine, backgroundColor: colors.blueSoft, alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontSize: 15, fontWeight: '700', color: colors.blue },
-  backdrop: { flex: 1, backgroundColor: 'rgba(16,42,67,0.5)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 12 },
+  backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' },
+  sheet: { backgroundColor: colors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 12 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontSize: 19, fontWeight: '800', color: colors.text },
   hint: { fontSize: 14, color: colors.muted, lineHeight: 20 },
@@ -128,4 +129,4 @@ const styles = StyleSheet.create({
   error: { color: colors.red, fontSize: 14, marginTop: 4 },
   cancel: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   cancelText: { color: colors.blue, fontWeight: '700', fontSize: 15 },
-});
+}));

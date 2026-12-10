@@ -1,3 +1,4 @@
+import { themed } from '../../theme';
 import { Alert, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import type { SosIncident, SosRiderStage } from '@eldercare/shared';
@@ -145,7 +146,7 @@ export function RiderAlertsScreen() {
           <Card key={incident.id} style={styles.alertCard}>
             <View style={styles.rowBetween}>
               <View style={styles.row}>
-                <Avatar initials={senior?.initials ?? '?'} color={colors.red} size={42} />
+                <Avatar initials={senior?.initials ?? '?'} photo={senior?.photo} color={colors.red} size={42} />
                 <View>
                   <Text style={styles.strong}>{senior?.name ?? incident.seniorId}</Text>
                   <Text style={styles.hint}>{incident.id} · {incident.triggeredAt}</Text>
@@ -240,8 +241,8 @@ export function RiderAlertsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  banner: { backgroundColor: '#fff' },
+const styles = themed(() => StyleSheet.create({
+  banner: { backgroundColor: colors.card },
   bannerLive: { backgroundColor: colors.red, borderColor: colors.red },
   liveText: { color: '#fff' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
@@ -251,8 +252,8 @@ const styles = StyleSheet.create({
   hint: { fontSize: 13, color: colors.muted, marginTop: 4 },
   label: { fontSize: 14, color: colors.muted, fontWeight: '700' },
   alertCard: { borderColor: colors.red },
-  reasonBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fde9ec', borderRadius: 9, padding: 10, marginTop: 12 },
+  reasonBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.redSoft, borderRadius: 9, padding: 10, marginTop: 12 },
   reason: { fontSize: 13, fontWeight: '800', color: colors.red },
   timelineRow: { borderLeftWidth: 2, borderLeftColor: colors.blue, paddingLeft: 9, marginTop: 10 },
   contactRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
-});
+}));

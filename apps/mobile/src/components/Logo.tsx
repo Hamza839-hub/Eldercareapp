@@ -1,4 +1,5 @@
 import Svg, { Circle, G, Path } from 'react-native-svg';
+import { isDark } from '../theme';
 
 /**
  * The ElderCare mark: a caregiver beside a senior who uses a walker, in thick rounded outlines.
@@ -7,7 +8,7 @@ import Svg, { Circle, G, Path } from 'react-native-svg';
 export function Logo({ size = 44 }: { size?: number }) {
   return (
     <Svg width={size} height={(size * 64) / 74} viewBox="0 0 74 64" accessibilityLabel="ElderCare">
-      <G fill="none" stroke="#0a5fa0" strokeWidth={3.8} strokeLinecap="round" strokeLinejoin="round">
+      <G fill="none" stroke={isDark() ? '#7dd3fc' : '#0a5fa0'} strokeWidth={3.8} strokeLinecap="round" strokeLinejoin="round">
         <Circle cx="17" cy="10" r="5.5" />
         <Path d="M8 58V33c0-5.5 4-9 9-9s9 3.5 9 9v25" />
         <Path d="M17 47v11" />

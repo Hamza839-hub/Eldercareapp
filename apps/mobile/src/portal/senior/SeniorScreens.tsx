@@ -1,3 +1,4 @@
+import { themed } from '../../theme';
 import { useState } from 'react';
 import { Alert, Linking, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -344,21 +345,21 @@ export function SeniorSosScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   greeting: { fontSize: 18, color: colors.body, marginBottom: 16 },
   tileGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   tile: { width: '48%', height: 110, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, justifyContent: 'space-between' },
   tileTitle: { color: '#fff', fontSize: 17, fontWeight: '800', lineHeight: 21 },
   tileHint: { color: '#ffffff', fontSize: 13, marginTop: 1 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(16,42,67,0.45)', justifyContent: 'center', padding: 18 },
-  modal: { backgroundColor: '#fff', borderRadius: 16, padding: 18, maxHeight: '85%' },
+  backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'center', padding: 18 },
+  modal: { backgroundColor: colors.card, borderRadius: 16, padding: 18, maxHeight: '85%' },
   close: { alignSelf: 'flex-end' },
   modalTitle: { fontSize: 22, fontWeight: '800', color: colors.text, marginBottom: 12 },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 12 },
   reasonChip: { paddingVertical: 11, paddingHorizontal: 14, minHeight: 44, justifyContent: 'center', borderRadius: 999, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border },
-  reasonChipActive: { borderColor: colors.red, backgroundColor: '#fde9ec' },
+  reasonChipActive: { borderColor: colors.red, backgroundColor: colors.redSoft },
   reasonChipText: { color: colors.red, fontWeight: '800' },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   strong: { fontSize: 19, fontWeight: '800', color: colors.text },
   hint: { fontSize: 16, lineHeight: 23, color: colors.body, marginTop: 4 },
-});
+}));

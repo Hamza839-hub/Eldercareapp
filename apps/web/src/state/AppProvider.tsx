@@ -30,6 +30,7 @@ export interface Session {
   email: string;
   role: string;
   riderId?: string;
+  photo?: string;
   circles: CircleSummary[];
 }
 
@@ -73,7 +74,7 @@ export function homePath(session?: Pick<Session, 'role'>): string {
 export const SUPPORTED_ROLES = ['payer', 'senior', 'rider', 'admin'];
 
 function sessionFrom(user: AccountUser, circles: CircleSummary[] = []): Session {
-  return { id: user.id, name: user.name, email: user.email, role: user.role, riderId: user.riderId, circles };
+  return { id: user.id, name: user.name, email: user.email, role: user.role, riderId: user.riderId, photo: user.photo, circles };
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
