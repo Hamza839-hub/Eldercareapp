@@ -11,6 +11,6 @@ apps/server/.env
 
 # Local backups and personal Claude settings
 apps/server/data-*/
-.claude/settings.local.json
+.claude/
 removed-mobile-backup*/
 *.log
