@@ -1,0 +1,631 @@
+/*
+ * Three complete looks for the operations console and the sign-in page: Modern Dark (default), Playful and Editorial.
+ * Chosen with html[data-design] (see lib/design.ts) and combined with html[data-theme] for Light/Dark.
+ *
+ * Part 1 defines each look's tokens (--d-*). Part 2 maps them onto the console's two older variable families, scoped
+ * to .shell / .auth-page so the caregiver, senior and rider portals are untouched. Part 3 is structure that differs by look.
+ * data-preview lets the picker draw a look that is not the active one.
+ */
+
+
+/* ===== 1. Tokens ===== */
+
+html[data-design='premium'][data-theme='light'],
+html[data-theme='light'] [data-preview='premium'] {
+  --d-bg: #F3F5F9;
+  --d-surface: #FFFFFF;
+  --d-surface2: #F6F8FC;
+  --d-sunken: #F6F8FC;
+  --d-text: #0E1630;
+  --d-text2: #2F3A59;
+  --d-muted: #5B6684;
+  --d-line: #DCE1EC;
+  --d-line2: #838CA2;
+  --d-accent: #1F2E5A;
+  --d-onaccent: #FFFFFF;
+  --d-asoft: #E9EDF7;
+  --d-aline: #C5CEE6;
+  --d-aink: #16224A;
+  --d-ok: #17704F;
+  --d-oksoft: #E4F5EC;
+  --d-okink: #0F5039;
+  --d-okfill: #17704F;
+  --d-onok: #FFFFFF;
+  --d-warn: #8A5A00;
+  --d-warnsoft: #FDF3DC;
+  --d-warnink: #6B4300;
+  --d-bad: #C42B38;
+  --d-badsoft: #FDECEE;
+  --d-badink: #8F1D28;
+  --d-badline: #F4C6CB;
+  --d-sos: #C42B38;
+  --d-purple: #6D4AE0;
+  --d-purplesoft: #EFEAFE;
+  --d-purpleink: #43299A;
+  --d-neutral: #EDF0F6;
+  --d-sbbg: #14213D;
+  --d-sbtext: #D5DBEC;
+  --d-sbmuted: #AAB4CE;
+  --d-sbhover: rgba(255,255,255,0.08);
+  --d-sbactivebg: rgba(255,255,255,0.15);
+  --d-sbactivetext: #FFFFFF;
+  --d-sbline: rgba(255,255,255,0.1);
+  --d-artbg: #14213D;
+  --d-arttext: #FFFFFF;
+  --d-artmuted: #C5CDE3;
+  --d-shadow: 0 1px 2px rgba(20,33,61,0.05), 0 8px 24px rgba(20,33,61,0.07);
+  --d-shadowlift: 0 2px 4px rgba(20,33,61,0.06), 0 14px 32px rgba(20,33,61,0.11);
+  --d-scrim: rgba(14,22,48,0.5);
+  --d-font: 'Manrope Variable', 'Manrope', system-ui, sans-serif;
+  --d-head: 'Manrope Variable', 'Manrope', system-ui, sans-serif;
+  --d-r: 16px;
+  --d-rs: 10px;
+  --d-rb: 12px;
+  --d-rpill: 999px;
+  --d-bh: 42px;
+  --d-track: 0.005em;
+  --d-hw: 750;
+  --d-cardline: 1px;
+  --d-nav: 12px;
+}
+
+html[data-design='premium'][data-theme='dark'],
+html[data-theme='dark'] [data-preview='premium'] {
+  color-scheme: dark;
+  --d-bg: #0A0F1D;
+  --d-surface: #121A2E;
+  --d-surface2: #0E1526;
+  --d-sunken: #0E1526;
+  --d-text: #F4F5FA;
+  --d-text2: #C9D0E3;
+  --d-muted: #9BA6C2;
+  --d-line: #25304B;
+  --d-line2: #5E6887;
+  --d-accent: #D9CBA6;
+  --d-onaccent: #16120A;
+  --d-asoft: #2A2519;
+  --d-aline: #51472B;
+  --d-aink: #EFE2BD;
+  --d-ok: #3DD6A0;
+  --d-oksoft: #0E2D25;
+  --d-okink: #9BF0CF;
+  --d-okfill: #3DD6A0;
+  --d-onok: #06231A;
+  --d-warn: #F6B94A;
+  --d-warnsoft: #3A2B10;
+  --d-warnink: #FFDFA0;
+  --d-bad: #F0525C;
+  --d-badsoft: #3B1620;
+  --d-badink: #FFB3B8;
+  --d-badline: #63232F;
+  --d-sos: #D92D3A;
+  --d-purple: #B79CFF;
+  --d-purplesoft: #2A2150;
+  --d-purpleink: #DCCFFF;
+  --d-neutral: #1A2238;
+  --d-sbbg: #070B16;
+  --d-sbtext: #C9D0E3;
+  --d-sbmuted: #9BA6C2;
+  --d-sbhover: rgba(255,255,255,0.06);
+  --d-sbactivebg: #2A2519;
+  --d-sbactivetext: #EFE2BD;
+  --d-sbline: #1B2440;
+  --d-artbg: #070B16;
+  --d-arttext: #F4F5FA;
+  --d-artmuted: #AAB4D0;
+  --d-shadow: 0 1px 2px rgba(0,0,0,0.4), 0 12px 32px rgba(0,0,0,0.35);
+  --d-shadowlift: 0 2px 4px rgba(0,0,0,0.45), 0 16px 36px rgba(0,0,0,0.45);
+  --d-scrim: rgba(3,6,14,0.72);
+  --d-font: 'Manrope Variable', 'Manrope', system-ui, sans-serif;
+  --d-head: 'Manrope Variable', 'Manrope', system-ui, sans-serif;
+  --d-r: 16px;
+  --d-rs: 10px;
+  --d-rb: 12px;
+  --d-rpill: 999px;
+  --d-bh: 42px;
+  --d-track: 0.005em;
+  --d-hw: 750;
+  --d-cardline: 1px;
+  --d-nav: 12px;
+}
+
+html[data-design='playful'][data-theme='light'],
+html[data-theme='light'] [data-preview='playful'] {
+  --d-bg: #F5F6FF;
+  --d-surface: #FFFFFF;
+  --d-surface2: #F8F8FF;
+  --d-sunken: #F8F8FF;
+  --d-text: #1D1A3F;
+  --d-text2: #3B3768;
+  --d-muted: #625E8C;
+  --d-line: #E3E2F4;
+  --d-line2: #8D8BB0;
+  --d-accent: #2F55E6;
+  --d-onaccent: #FFFFFF;
+  --d-asoft: #E7ECFF;
+  --d-aline: #BCC9FF;
+  --d-aink: #1F3BB0;
+  --d-ok: #0B7F4D;
+  --d-oksoft: #DFF7EA;
+  --d-okink: #06582F;
+  --d-okfill: #0B7F4D;
+  --d-onok: #FFFFFF;
+  --d-warn: #B25E00;
+  --d-warnsoft: #FFF1D6;
+  --d-warnink: #7A3F00;
+  --d-bad: #C8202E;
+  --d-badsoft: #FFE9EB;
+  --d-badink: #A3141F;
+  --d-badline: #FFC2C8;
+  --d-sos: #C8202E;
+  --d-purple: #8B3DFF;
+  --d-purplesoft: #F0E7FF;
+  --d-purpleink: #5A1FBF;
+  --d-neutral: #EEF0F8;
+  --d-sbbg: #FFFFFF;
+  --d-sbtext: #3B3768;
+  --d-sbmuted: #625E8C;
+  --d-sbhover: #EEF0FF;
+  --d-sbactivebg: #2F55E6;
+  --d-sbactivetext: #FFFFFF;
+  --d-sbline: #E3E2F4;
+  --d-artbg: #2F55E6;
+  --d-arttext: #FFFFFF;
+  --d-artmuted: #E3E9FF;
+  --d-shadow: 0 2px 4px rgba(47,42,122,0.06), 0 10px 24px rgba(47,42,122,0.10);
+  --d-shadowlift: 0 3px 6px rgba(47,42,122,0.08), 0 16px 32px rgba(47,42,122,0.15);
+  --d-scrim: rgba(29,26,63,0.5);
+  --d-font: 'Nunito Variable', 'Nunito', system-ui, sans-serif;
+  --d-head: 'Nunito Variable', 'Nunito', system-ui, sans-serif;
+  --d-r: 24px;
+  --d-rs: 16px;
+  --d-rb: 999px;
+  --d-rpill: 999px;
+  --d-bh: 46px;
+  --d-track: 0;
+  --d-hw: 800;
+  --d-cardline: 1px;
+  --d-nav: 16px;
+}
+
+html[data-design='playful'][data-theme='dark'],
+html[data-theme='dark'] [data-preview='playful'] {
+  color-scheme: dark;
+  --d-bg: #15122E;
+  --d-surface: #1F1B42;
+  --d-surface2: #1A1738;
+  --d-sunken: #1A1738;
+  --d-text: #F5F3FF;
+  --d-text2: #D0CCF0;
+  --d-muted: #A29DD0;
+  --d-line: #322D63;
+  --d-line2: #6964A4;
+  --d-accent: #8CA4FF;
+  --d-onaccent: #0F0C26;
+  --d-asoft: #262256;
+  --d-aline: #3F3A85;
+  --d-aink: #C9D4FF;
+  --d-ok: #47E0A0;
+  --d-oksoft: #0F3327;
+  --d-okink: #A6F5D2;
+  --d-okfill: #47E0A0;
+  --d-onok: #07271B;
+  --d-warn: #FFB547;
+  --d-warnsoft: #3F2C0F;
+  --d-warnink: #FFE0A8;
+  --d-bad: #FF6B76;
+  --d-badsoft: #431826;
+  --d-badink: #FFC2C7;
+  --d-badline: #6E2A3B;
+  --d-sos: #D92D3A;
+  --d-purple: #B794FF;
+  --d-purplesoft: #2C2260;
+  --d-purpleink: #E1D3FF;
+  --d-neutral: #241F47;
+  --d-sbbg: #120F2B;
+  --d-sbtext: #D0CCF0;
+  --d-sbmuted: #A29DD0;
+  --d-sbhover: rgba(255,255,255,0.07);
+  --d-sbactivebg: #8CA4FF;
+  --d-sbactivetext: #0F0C26;
+  --d-sbline: #2C2760;
+  --d-artbg: #262256;
+  --d-arttext: #F5F3FF;
+  --d-artmuted: #D0CCF0;
+  --d-shadow: 0 2px 4px rgba(5,3,20,0.4), 0 10px 24px rgba(5,3,20,0.4);
+  --d-shadowlift: 0 3px 6px rgba(5,3,20,0.45), 0 16px 32px rgba(5,3,20,0.5);
+  --d-scrim: rgba(8,6,24,0.7);
+  --d-font: 'Nunito Variable', 'Nunito', system-ui, sans-serif;
+  --d-head: 'Nunito Variable', 'Nunito', system-ui, sans-serif;
+  --d-r: 24px;
+  --d-rs: 16px;
+  --d-rb: 999px;
+  --d-rpill: 999px;
+  --d-bh: 46px;
+  --d-track: 0;
+  --d-hw: 800;
+  --d-cardline: 1px;
+  --d-nav: 16px;
+}
+
+html[data-design='editorial'][data-theme='light'],
+html[data-theme='light'] [data-preview='editorial'] {
+  --d-bg: #FAFAF8;
+  --d-surface: #FFFFFF;
+  --d-surface2: #F5F5F1;
+  --d-sunken: #FAFAF8;
+  --d-text: #111111;
+  --d-text2: #2B2B2B;
+  --d-muted: #5C5C57;
+  --d-line: #D9D8D3;
+  --d-line2: #111111;
+  --d-accent: #141414;
+  --d-onaccent: #FFFFFF;
+  --d-asoft: #F0F0EC;
+  --d-aline: #D2D1CB;
+  --d-aink: #141414;
+  --d-ok: #1D6B4B;
+  --d-oksoft: #E8F2EC;
+  --d-okink: #124A33;
+  --d-okfill: #1D6B4B;
+  --d-onok: #FFFFFF;
+  --d-warn: #7A4A00;
+  --d-warnsoft: #F8F0DF;
+  --d-warnink: #5E3900;
+  --d-bad: #B3202C;
+  --d-badsoft: #FBEDEE;
+  --d-badink: #8A1620;
+  --d-badline: #EBC3C7;
+  --d-sos: #B3202C;
+  --d-purple: #5B4B8A;
+  --d-purplesoft: #F0EEF6;
+  --d-purpleink: #3E3166;
+  --d-neutral: #EFEFEB;
+  --d-sbbg: #FAFAF8;
+  --d-sbtext: #2B2B2B;
+  --d-sbmuted: #5C5C57;
+  --d-sbhover: #F0F0EC;
+  --d-sbactivebg: #111111;
+  --d-sbactivetext: #FFFFFF;
+  --d-sbline: #111111;
+  --d-artbg: #111111;
+  --d-arttext: #FAFAF8;
+  --d-artmuted: #CFCDC8;
+  --d-shadow: none;
+  --d-shadowlift: none;
+  --d-scrim: rgba(17,17,17,0.5);
+  --d-font: 'Hanken Grotesk Variable', 'Hanken Grotesk', system-ui, sans-serif;
+  --d-head: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, serif;
+  --d-r: 4px;
+  --d-rs: 3px;
+  --d-rb: 3px;
+  --d-rpill: 3px;
+  --d-bh: 42px;
+  --d-track: 0.02em;
+  --d-hw: 650;
+  --d-cardline: 1px;
+  --d-nav: 3px;
+}
+
+html[data-design='editorial'][data-theme='dark'],
+html[data-theme='dark'] [data-preview='editorial'] {
+  color-scheme: dark;
+  --d-bg: #0C0C0D;
+  --d-surface: #151516;
+  --d-surface2: #101011;
+  --d-sunken: #101011;
+  --d-text: #F2F0EB;
+  --d-text2: #CFCDC8;
+  --d-muted: #A09E99;
+  --d-line: #2C2C2E;
+  --d-line2: #F2F0EB;
+  --d-accent: #F2F0EB;
+  --d-onaccent: #0C0C0D;
+  --d-asoft: #232324;
+  --d-aline: #3B3B3D;
+  --d-aink: #F2F0EB;
+  --d-ok: #6BD3A2;
+  --d-oksoft: #0F2A20;
+  --d-okink: #A8EBCB;
+  --d-okfill: #6BD3A2;
+  --d-onok: #07271B;
+  --d-warn: #E3B25C;
+  --d-warnsoft: #33260E;
+  --d-warnink: #F6DCA0;
+  --d-bad: #F2707A;
+  --d-badsoft: #3A1519;
+  --d-badink: #FFC0C5;
+  --d-badline: #5E2A30;
+  --d-sos: #D92D3A;
+  --d-purple: #B6A8E8;
+  --d-purplesoft: #26223A;
+  --d-purpleink: #DAD3F5;
+  --d-neutral: #1C1C1D;
+  --d-sbbg: #0C0C0D;
+  --d-sbtext: #CFCDC8;
+  --d-sbmuted: #A09E99;
+  --d-sbhover: #1C1C1D;
+  --d-sbactivebg: #F2F0EB;
+  --d-sbactivetext: #0C0C0D;
+  --d-sbline: #F2F0EB;
+  --d-artbg: #151516;
+  --d-arttext: #F2F0EB;
+  --d-artmuted: #CFCDC8;
+  --d-shadow: none;
+  --d-shadowlift: none;
+  --d-scrim: rgba(0,0,0,0.7);
+  --d-font: 'Hanken Grotesk Variable', 'Hanken Grotesk', system-ui, sans-serif;
+  --d-head: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, serif;
+  --d-r: 4px;
+  --d-rs: 3px;
+  --d-rb: 3px;
+  --d-rpill: 3px;
+  --d-bh: 42px;
+  --d-track: 0.02em;
+  --d-hw: 650;
+  --d-cardline: 1px;
+  --d-nav: 3px;
+}
+
+/* ===== 2. Map the tokens onto the console's two variable families (console and sign-in only) ===== */
+html[data-design] :is(.shell, .auth-page) {
+  /* family 1: styles.legacy.css */
+  --bg: var(--d-bg); --card: var(--d-surface); --text: var(--d-text); --muted: var(--d-muted); --border: var(--d-line);
+  --navy: var(--d-sbbg); --navy-2: var(--d-sbbg);
+  --blue: var(--d-accent); --blue-soft: var(--d-asoft); --teal: var(--d-ok);
+  --green: var(--d-ok); --amber: var(--d-warn); --red: var(--d-bad); --purple: var(--d-purple);
+  --shadow: var(--d-shadow); --shadow-lift: var(--d-shadowlift); --radius: var(--d-r);
+  /* family 2: styles.css */
+  --ink: var(--d-text); --ink-2: var(--d-text2); --line: var(--d-line); --line-soft: var(--d-line);
+  --surface: var(--d-surface); --sunken: var(--d-sunken);
+  --brand: var(--d-accent); --brand-hover: var(--d-accent); --brand-soft: var(--d-asoft);
+  --ok: var(--d-ok); --ok-soft: var(--d-oksoft); --warn: var(--d-warnink); --warn-soft: var(--d-warnsoft);
+  --danger: var(--d-sos); --danger-hover: var(--d-sos); --danger-soft: var(--d-badsoft);
+  --radius-sm: var(--d-rs); --shadow-pop: var(--d-shadowlift);
+  /* the hex-named variables the stylesheets still use */
+  --c-ffffff: var(--d-surface); --c-fbfdff: var(--d-sunken); --c-f5f8fb: var(--d-bg); --c-f2f6fa: var(--d-neutral);
+  --c-eef2f6: var(--d-neutral); --c-eef5fc: var(--d-asoft); --c-eaf0f6: var(--d-neutral); --c-e6edf4: var(--d-neutral);
+  --c-e8eef4: var(--d-line); --c-e9f0f4: var(--d-sunken); --c-d9e6ec: var(--d-line);
+  --c-64748b: var(--d-muted); --c-8b9bad: var(--d-muted); --c-97a8b9: var(--d-muted); --c-8fa6bd: var(--d-muted);
+  --c-b0bac6: var(--d-muted); --c-8a98a8: var(--d-muted); --c-5d7085: var(--d-text2); --c-35506a: var(--d-text2);
+  --c-9db4cb: var(--d-sbmuted); --c-4ea3e0: var(--d-accent); --c-8ab8e4: var(--d-accent);
+  --c-bcd0e4: var(--d-line2); --c-b8cde2: var(--d-line2); --c-c6d8ea: var(--d-line2); --c-cfdbe8: var(--d-line2);
+  --c-c8d6e4: var(--d-line2); --c-cbd5e1: var(--d-line2); --c-e2e8f0: var(--d-line);
+  --c-fde9ec: var(--d-badsoft); --c-fdecee: var(--d-badsoft); --c-f5c6cd: var(--d-badline); --c-f3b8c0: var(--d-badline);
+  --c-f2d4d9: var(--d-badline); --c-992b3b: var(--d-badink); --c-8a1c2b: var(--d-badink); --c-e36a70: var(--d-bad);
+  --c-fdf2dc: var(--d-warnsoft); --c-e5f6ef: var(--d-oksoft); --c-efeaff: var(--d-purplesoft);
+  --c-1f9d6b: var(--d-ok); --c-4b2a8a: var(--d-purpleink);
+
+  font-family: var(--d-font);
+  color: var(--d-text);
+  font-feature-settings: normal;
+  font-variant-numeric: tabular-nums;
+  caret-color: var(--d-accent);
+  accent-color: var(--d-accent);
+  color-scheme: inherit;
+}
+html[data-design] body:has(.shell, .auth-page) { background: var(--d-bg); }
+html[data-design] :is(.shell, .auth-page) ::selection { background: var(--d-asoft); color: var(--d-text); }
+html[data-design] :is(.shell, .auth-page) :focus-visible { outline: 2px solid var(--d-accent); outline-offset: 2px; }
+html[data-design] :is(.shell, .auth-page) * { scrollbar-color: var(--d-line2) transparent; scrollbar-width: thin; }
+
+/* ===== 3. Shared components ===== */
+html[data-design] :is(.shell, .auth-page) :is(h1, h2, h3) { font-family: var(--d-head); }
+html[data-design] .shell .topbar h1 { font-weight: var(--d-hw); letter-spacing: -0.015em; }
+html[data-design] .shell .card-head h2,
+html[data-design] .shell .section-title h3 { font-weight: var(--d-hw); letter-spacing: -0.005em; }
+
+/* Sidebar: its own second neutral layer. The active item is a filled pill, never a bar on one side. */
+html[data-design] .shell .sidebar { background: var(--d-sbbg); color: var(--d-sbtext); border-right: 1px solid var(--d-sbline); }
+html[data-design] .shell .brand strong { color: var(--d-sbtext); font-family: var(--d-head); }
+html[data-design] .shell .brand small { color: var(--d-sbmuted); letter-spacing: 0.04em; text-transform: none; font-size: 12px; }
+html[data-design] .shell .nav-link { color: var(--d-sbtext); border-radius: var(--d-nav); font-weight: 600; transition: background-color 0.15s ease, color 0.15s ease; }
+html[data-design] .shell .nav-link:hover { background: var(--d-sbhover); color: var(--d-sbtext); }
+html[data-design] .shell .nav-link.active { background: var(--d-sbactivebg); color: var(--d-sbactivetext); box-shadow: none; }
+html[data-design] .shell .nav-link.muted { color: var(--d-sbmuted); }
+html[data-design] .shell .connection { color: var(--d-sbmuted); }
+html[data-design] .shell .sidebar-foot .theme-toggle,
+html[data-design] .shell .sidebar-foot .design-toggle {
+  width: 100%; justify-content: flex-start; margin: 0; min-height: 40px; padding: 8px 12px;
+  background: transparent; color: var(--d-sbtext); border: 1px solid var(--d-sbline); border-radius: var(--d-nav); font-weight: 600; font-size: 13px;
+}
+html[data-design] .shell .sidebar-foot .theme-toggle:hover { background: var(--d-sbhover); }
+html[data-design] .shell .status-dot.online { background: var(--d-ok); box-shadow: none; }
+
+/* Top bar: flat, no blur */
+html[data-design] .shell .topbar { background: var(--d-surface); border-bottom: 1px solid var(--d-line); backdrop-filter: none; }
+html[data-design] .shell .topbar p { color: var(--d-muted); }
+html[data-design] .shell .icon-btn { background: var(--d-surface); border: 1px solid var(--d-line); color: var(--d-text2); border-radius: var(--d-rs); }
+html[data-design] .shell .icon-btn:hover { border-color: var(--d-line2); color: var(--d-text); }
+html[data-design] .shell .icon-btn.alert { color: var(--d-badink); border-color: var(--d-badline); background: var(--d-badsoft); }
+html[data-design] .shell .profile { border-left-color: var(--d-line); }
+html[data-design] .shell .footnote { background: var(--d-surface); border-top-color: var(--d-line); color: var(--d-muted); }
+
+/* Surfaces */
+html[data-design] :is(.shell, .auth-page) .card {
+  background: var(--d-surface); border: var(--d-cardline) solid var(--d-line); border-radius: var(--d-r); box-shadow: var(--d-shadow); transition: none;
+}
+html[data-design] :is(.shell, .auth-page) .card:hover { box-shadow: var(--d-shadow); }
+html[data-design] .shell .card-head { border-bottom-color: var(--d-line); }
+html[data-design] .shell .card-head p, html[data-design] .shell .hint, html[data-design] .shell .stat small { color: var(--d-muted); }
+html[data-design] .shell .stat { background: var(--d-surface); border: var(--d-cardline) solid var(--d-line); border-radius: var(--d-r); box-shadow: var(--d-shadow); transition: none; }
+html[data-design] .shell .stat:hover { transform: none; box-shadow: var(--d-shadow); }
+html[data-design] .shell .stat-label { color: var(--d-muted); }
+html[data-design] .shell .stat-icon { border-radius: var(--d-rs); }
+html[data-design] .shell .stat-blue .stat-icon { background: var(--d-asoft); color: var(--d-aink); }
+html[data-design] .shell .stat-green .stat-icon { background: var(--d-oksoft); color: var(--d-okink); }
+html[data-design] .shell .stat-amber .stat-icon { background: var(--d-warnsoft); color: var(--d-warnink); }
+html[data-design] .shell .stat-red .stat-icon { background: var(--d-badsoft); color: var(--d-badink); }
+html[data-design] .shell .stat-purple .stat-icon { background: var(--d-purplesoft); color: var(--d-purpleink); }
+html[data-design] .shell .list-item { background: var(--d-sunken); border: 1px solid var(--d-line); border-radius: var(--d-rs); }
+html[data-design] .shell .list-item:hover { border-color: var(--d-line2); box-shadow: none; }
+html[data-design] .shell .empty { background: var(--d-sunken); border: 1px dashed var(--d-line2); border-radius: var(--d-r); color: var(--d-muted); }
+html[data-design] .shell .empty strong { color: var(--d-text); }
+html[data-design] .shell .alert-banner { background: var(--d-badsoft); color: var(--d-badink); border-color: var(--d-badline); border-radius: var(--d-rs); }
+html[data-design] .shell .notice { background: var(--d-asoft); color: var(--d-text); border-radius: var(--d-rs); }
+html[data-design] .shell .error-banner { background: var(--d-badsoft); color: var(--d-badink); border: 1px solid var(--d-badline); }
+html[data-design] .shell .map { background-color: var(--d-sunken); background-image: none; border: 1px solid var(--d-line); border-radius: var(--d-r); }
+html[data-design] .shell .map-legend { background: var(--d-surface); color: var(--d-muted); border: 1px solid var(--d-line); }
+
+/* Buttons: one shape per look, readable label on every fill */
+html[data-design] :is(.shell, .auth-page) .btn { min-height: var(--d-bh); border-radius: var(--d-rb); letter-spacing: var(--d-track); font-weight: 700; box-shadow: none; transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease; }
+html[data-design] :is(.shell, .auth-page) .btn-sm { min-height: 34px; }
+html[data-design] :is(.shell, .auth-page) .btn-primary { background: var(--d-accent); color: var(--d-onaccent); border-color: var(--d-accent); }
+html[data-design] :is(.shell, .auth-page) .btn-primary:hover { background: var(--d-accent); filter: brightness(1.08); }
+html[data-design] :is(.shell, .auth-page) .btn-secondary { background: var(--d-surface); color: var(--d-text); border-color: var(--d-line2); }
+html[data-design] :is(.shell, .auth-page) .btn-secondary:hover { background: var(--d-neutral); }
+html[data-design] :is(.shell, .auth-page) .btn-ghost { background: transparent; color: var(--d-aink); }
+html[data-design] :is(.shell, .auth-page) .btn-ghost:hover { background: var(--d-asoft); }
+html[data-design] :is(.shell, .auth-page) .btn-danger { background: var(--d-sos); color: #FFFFFF; border-color: var(--d-sos); }
+html[data-design] :is(.shell, .auth-page) .btn-success { background: var(--d-okfill); color: var(--d-onok); border-color: var(--d-okfill); }
+html[data-design] :is(.shell, .auth-page) .btn:disabled { opacity: 0.45; }
+
+/* Badges and tabs */
+html[data-design] .shell .badge { letter-spacing: 0.01em; }
+html[data-design] .shell .badge-neutral { background: var(--d-neutral); color: var(--d-text2); }
+html[data-design] .shell .badge-blue { background: var(--d-asoft); color: var(--d-aink); }
+html[data-design] .shell .badge-green { background: var(--d-oksoft); color: var(--d-okink); }
+html[data-design] .shell .badge-amber { background: var(--d-warnsoft); color: var(--d-warnink); }
+html[data-design] .shell .badge-red { background: var(--d-badsoft); color: var(--d-badink); }
+html[data-design] .shell .badge-purple { background: var(--d-purplesoft); color: var(--d-purpleink); }
+html[data-design] .shell .tab { border-radius: var(--d-rs); color: var(--d-muted); }
+html[data-design] .shell .tab:hover { background: var(--d-neutral); color: var(--d-text); }
+html[data-design] .shell .tab.active { background: var(--d-asoft); color: var(--d-aink); }
+
+/* Forms: a clearly visible edge in every look */
+html[data-design] :is(.shell, .auth-page) :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+  background: var(--d-sunken); color: var(--d-text); border: 1px solid var(--d-line2); border-radius: var(--d-rs);
+}
+html[data-design] :is(.shell, .auth-page) :is(input:not([type='checkbox']):not([type='radio']), select, textarea):hover { border-color: var(--d-muted); }
+html[data-design] :is(.shell, .auth-page) :is(input:not([type='checkbox']):not([type='radio']), select, textarea):focus { border-color: var(--d-accent); box-shadow: 0 0 0 3px var(--d-asoft); outline: none; }
+html[data-design] :is(.shell, .auth-page) ::placeholder { color: var(--d-muted); opacity: 1; }
+/* An input living inside a styled wrapper (the people search) draws no edge of its own */
+html[data-design] .shell .people-search { background: var(--d-sunken); border: 1px solid var(--d-line2); border-radius: var(--d-rb); }
+html[data-design] .shell .people-search:focus-within { border-color: var(--d-accent); box-shadow: 0 0 0 3px var(--d-asoft); }
+html[data-design] .shell .people-search input:not([type='checkbox']):not([type='radio']) { border: 0; background: transparent; box-shadow: none; border-radius: 0; }
+html[data-design] .shell select option { background: var(--d-surface); color: var(--d-text); }
+html[data-design] .shell .field { color: var(--d-text2); }
+html[data-design] .shell .progress { background: var(--d-neutral); }
+html[data-design] .shell .progress-blue { background: var(--d-accent); }
+html[data-design] .shell .progress-green { background: var(--d-ok); }
+html[data-design] .shell .progress-amber { background: var(--d-warn); }
+html[data-design] .shell .progress-red { background: var(--d-bad); }
+html[data-design] .shell .stepper span.done { background: var(--d-accent); }
+html[data-design] .shell .dot-active { border-color: var(--d-accent); box-shadow: 0 0 0 4px var(--d-asoft); }
+html[data-design] .shell .link, html[data-design] .shell .link-btn { color: var(--d-aink); }
+html[data-design] .shell a { color: inherit; }
+
+/* Modals */
+html[data-design] .shell .modal-backdrop { background: var(--d-scrim); }
+html[data-design] .shell .modal { background: var(--d-surface); border: 1px solid var(--d-line); border-radius: var(--d-r); box-shadow: var(--d-shadowlift); color: var(--d-text); }
+html[data-design] .shell .modal header { border-bottom-color: var(--d-line); }
+
+/* ===== 4. Sign-in ===== */
+html[data-design] .auth-page { background: var(--d-bg); }
+html[data-design] .auth-art { background: var(--d-artbg); color: var(--d-arttext); }
+html[data-design] .auth-art h1 { font-family: var(--d-head); font-weight: var(--d-hw); }
+html[data-design] .auth-art p, html[data-design] .auth-points div { color: var(--d-artmuted); }
+html[data-design] .auth-art .brand strong { color: var(--d-arttext); }
+html[data-design] .auth-art .brand small { color: var(--d-artmuted); text-transform: none; letter-spacing: 0.04em; font-size: 12px; }
+html[data-design] .auth-points span { background: rgba(255, 255, 255, 0.14); color: var(--d-arttext); border-radius: var(--d-rs); }
+html[data-design] .auth-form h2 { font-weight: var(--d-hw); }
+html[data-design] .auth-form > p, html[data-design] .auth-form .hint { color: var(--d-muted); }
+html[data-design] .auth-form a { color: var(--d-aink); font-weight: 700; }
+html[data-design] .auth-form [role='alert'] { background: var(--d-badsoft); color: var(--d-badink); border: 1px solid var(--d-badline); border-radius: var(--d-rs); }
+html[data-design] .auth-page .role-card { background: var(--d-surface); border-color: var(--d-line); border-radius: var(--d-rs); color: var(--d-text); }
+html[data-design] .auth-page .role-card:hover, html[data-design] .auth-page .role-card.active { border-color: var(--d-accent); background: var(--d-asoft); color: var(--d-aink); }
+html[data-design] .auth-page .theme-float { display: flex; gap: 8px; }
+html[data-design] .auth-page .theme-toggle { background: var(--d-surface); color: var(--d-text); border: 1px solid var(--d-line2); border-radius: var(--d-rb); min-height: 40px; padding: 8px 14px; font-weight: 700; }
+
+/* ===== 5. Per look ===== */
+/* Modern Dark: refined, dense, one champagne accent */
+html[data-design='premium'] .shell .nav-link.active { font-weight: 700; }
+html[data-design='premium'] .shell .card-head { padding: 16px 22px; }
+
+/* Playful: floating rounded sidebar, big round controls, colour per category */
+@media (min-width: 861px) {
+  html[data-design='playful'] .shell .sidebar { margin: 12px 0 12px 12px; height: calc(100vh - 24px); border: 1px solid var(--d-sbline); border-radius: 28px; box-shadow: var(--d-shadow); top: 12px; }
+}
+html[data-design='playful'] .shell .topbar { background: transparent; border-bottom: 0; }
+html[data-design='playful'] .shell .footnote { background: transparent; border-top: 0; }
+html[data-design='playful'] .shell .card, html[data-design='playful'] .shell .stat { border-color: transparent; }
+html[data-design='playful'] .shell .card-head { border-bottom: 0; padding-bottom: 6px; }
+html[data-design='playful'] .shell .list-item { border-color: transparent; background: var(--d-sunken); border-radius: 18px; }
+html[data-design='playful'] .shell .stat-icon { width: 52px; height: 52px; border-radius: 18px; }
+html[data-design='playful'] .shell .nav-link { padding: 12px 14px; font-weight: 700; }
+html[data-design='playful'] .shell .btn-primary { box-shadow: 0 6px 14px -4px rgba(47, 85, 230, 0.45); }
+html[data-design='playful'][data-theme='dark'] .shell .btn-primary { box-shadow: 0 6px 14px -4px rgba(5, 3, 20, 0.6); }
+html[data-design='playful'] .shell .badge { padding: 5px 11px; font-weight: 800; }
+html[data-design='playful'] .shell .topbar h1 { font-size: 26px; }
+
+/* Editorial: paper and ink, hairlines instead of shadows, serif headings, square corners */
+html[data-design='editorial'] .shell .sidebar { border-right: 1px solid var(--d-text); }
+html[data-design='editorial'] .shell .topbar { border-bottom: 1px solid var(--d-text); }
+html[data-design='editorial'] .shell .topbar h1 { font-size: 26px; font-weight: 650; letter-spacing: -0.01em; }
+html[data-design='editorial'] .shell .card, html[data-design='editorial'] .shell .stat { box-shadow: none; }
+html[data-design='editorial'] .shell .card-head { border-bottom-color: var(--d-text); }
+html[data-design='editorial'] .shell .card-head h2 { font-size: 17px; }
+html[data-design='editorial'] .shell .list-item { background: transparent; border-width: 0 0 1px; border-radius: 0; padding-left: 2px; padding-right: 2px; }
+html[data-design='editorial'] .shell .list-item:hover { background: var(--d-neutral); }
+html[data-design='editorial'] .shell .badge { border-radius: 2px; background: transparent; border: 1px solid currentColor; padding: 3px 8px; font-weight: 700; }
+html[data-design='editorial'] .shell .btn-primary:hover { filter: none; background: var(--d-text2); border-color: var(--d-text2); }
+html[data-design='editorial'] .shell .stat strong { font-family: var(--d-head); font-weight: 650; }
+html[data-design='editorial'] .shell .stat-icon { background: transparent !important; border: 1px solid var(--d-line); }
+html[data-design='editorial'] .auth-art h1 { font-size: 44px; letter-spacing: -0.02em; }
+html[data-design='editorial'] .shell .avatar-photo, html[data-design='editorial'] .shell .avatar { border-radius: 4px; }
+
+/* The mark follows the surface it sits on: sidebar text colour, or the sign-in panel's text colour */
+html[data-design] .shell .logo-light g:first-of-type { stroke: var(--d-sbtext); }
+html[data-design] .auth-art .logo-light g:first-of-type { stroke: var(--d-arttext); }
+
+/* Maps: the empty state and the controls belong to the look */
+html[data-design] .shell .leaflet-container { background: var(--d-sunken); font-family: var(--d-font); }
+html[data-design] .shell .leaflet-bar { border: 1px solid var(--d-line2); box-shadow: none; border-radius: var(--d-rs); overflow: hidden; }
+html[data-design] .shell .leaflet-bar a, html[data-design] .shell .leaflet-bar a.leaflet-disabled { background: var(--d-surface); color: var(--d-text); border-bottom-color: var(--d-line); }
+html[data-design] .shell .leaflet-bar a:hover { background: var(--d-neutral); color: var(--d-text); }
+html[data-design] .shell .leaflet-bar a.leaflet-disabled { color: var(--d-muted); }
+html[data-design] .shell .leaflet-control-attribution { background: var(--d-surface); color: var(--d-muted); }
+html[data-design] .shell .leaflet-control-attribution a { color: var(--d-aink); }
+html[data-design] .shell .live-empty { background: var(--d-surface); color: var(--d-muted); }
+
+/* ===== 6. The picker ===== */
+.dp-backdrop { z-index: 100; }
+html[data-design] .modal.dp-sheet { width: min(1040px, 100%); background: var(--d-surface); color: var(--d-text); }
+.dp-sheet header { align-items: flex-start; gap: 16px; }
+.dp-sheet header h2 { font-size: 22px; }
+.dp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 20px; }
+.dp-card {
+  position: relative; display: grid; gap: 14px; text-align: left; padding: 12px 12px 16px; cursor: pointer;
+  background: var(--d-surface); color: var(--d-text); border: 2px solid var(--d-line); border-radius: var(--d-r);
+}
+.dp-card:hover { border-color: var(--d-line2); }
+.dp-card.on { border-color: var(--d-accent); }
+.dp-meta { display: grid; gap: 4px; padding-right: 40px; }
+.dp-meta strong { font-size: 16px; display: flex; align-items: center; gap: 8px; font-family: var(--d-head); }
+.dp-meta span { font-size: 13px; line-height: 1.45; color: var(--d-muted); }
+.dp-tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--d-asoft); color: var(--d-aink) !important; font-family: var(--d-font); }
+.dp-radio { position: absolute; right: 14px; bottom: 16px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--d-line2); display: grid; place-items: center; }
+.dp-card.on .dp-radio { background: var(--d-accent); border-color: var(--d-accent); color: var(--d-onaccent); }
+.dp-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--d-line); }
+
+/* A drawing of a console, painted from the look's own tokens (never the active ones) */
+.dp-preview { display: grid; grid-template-columns: 34% 1fr; height: 190px; overflow: hidden; background: var(--d-bg); border: 1px solid var(--d-line); border-radius: var(--d-rs); font-family: var(--d-font); color: var(--d-text); }
+.dp-side { background: var(--d-sbbg); border-right: 1px solid var(--d-sbline); padding: 10px 8px; display: grid; align-content: start; gap: 6px; }
+.dp-logo { height: 14px; width: 60%; background: var(--d-sbtext); border-radius: 3px; opacity: 0.9; margin-bottom: 6px; }
+.dp-nav { height: 16px; border-radius: var(--d-nav); background: var(--d-sbhover); }
+.dp-nav.on { background: var(--d-sbactivebg); }
+.dp-main { padding: 10px; display: grid; align-content: start; gap: 7px; min-width: 0; }
+.dp-title { font-family: var(--d-head); font-weight: var(--d-hw); font-size: 14px; }
+.dp-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.dp-stat { height: 28px; background: var(--d-surface); border: 1px solid var(--d-line); border-radius: var(--d-rs); box-shadow: var(--d-shadow); display: grid; align-items: center; padding: 0 6px; }
+.dp-stat i { display: block; width: 18px; height: 10px; background: var(--d-asoft); border-radius: 3px; }
+.dp-row { display: flex; align-items: center; gap: 6px; font-size: 10px; background: var(--d-sunken); border: 1px solid var(--d-line); border-radius: var(--d-rs); padding: 4px 6px; }
+.dp-row b { width: 10px; height: 10px; border-radius: 50%; background: var(--d-asoft); flex: none; }
+.dp-row em { font-style: normal; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dp-row u { text-decoration: none; font-size: 9px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--d-oksoft); color: var(--d-okink); }
+.dp-row u.warn { background: var(--d-warnsoft); color: var(--d-warnink); }
+.dp-btn { justify-self: start; font-size: 10px; font-weight: 700; padding: 5px 12px; border-radius: var(--d-rb); background: var(--d-accent); color: var(--d-onaccent); }
+@media (max-width: 860px) { .dp-grid { grid-template-columns: 1fr; } }
+
+/* Sign-in panel icons follow the panel's own text colour */
+html[data-design] .auth-who svg { color: var(--d-arttext); }

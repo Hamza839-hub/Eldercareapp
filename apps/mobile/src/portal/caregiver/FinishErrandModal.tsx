@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useMobile } from '../../state/AppProvider';
 import { Button, Field } from '../../components/ui';
-import { colors } from '../../styles';
+import { colors, rd } from '../../styles';
 
 /** The caregiver did the errand. They enter what it cost; that exact amount is charged and the rest of the hold is released. */
 export function FinishErrandModal({ request, onClose }: { request: { id: string; title: string; estimatedAmount: number } | null; onClose: () => void }) {
@@ -40,7 +40,7 @@ export function FinishErrandModal({ request, onClose }: { request: { id: string;
 
 const styles = themed(() => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 8 },
+  sheet: { backgroundColor: colors.card, borderTopLeftRadius: rd(20), borderTopRightRadius: rd(20), padding: 20, gap: 8 },
   title: { fontSize: 19, fontWeight: '800', color: colors.text },
   hint: { fontSize: 14, color: colors.muted, lineHeight: 20, marginBottom: 6 },
   cancel: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },

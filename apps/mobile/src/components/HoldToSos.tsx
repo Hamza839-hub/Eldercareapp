@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { Alert, Animated, Easing, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useMobile } from '../state/AppProvider';
-import { colors, radius } from '../styles';
+import { colors, radius, inkOn } from '../styles';
 
 const HOLD_MS = 2000;
 
@@ -57,15 +57,15 @@ export function HoldToSos() {
     >
       <Animated.View pointerEvents="none" style={[styles.fill, { width }]} />
       <View style={styles.inner}>
-        <MaterialIcons name={sent ? 'check' : 'sos'} size={18} color="#fff" />
-        <Text style={styles.text}>{sent ? 'Help is coming' : holding ? 'Keep holding…' : 'Hold for SOS'}</Text>
+        <MaterialIcons name={sent ? 'check' : 'sos'} size={18} color={sent ? inkOn(colors.green) : '#FFFFFF'} />
+        <Text style={[styles.text, sent && { color: inkOn(colors.green) }]}>{sent ? 'Help is coming' : holding ? 'Keep holding…' : 'Hold for SOS'}</Text>
       </View>
     </Pressable>
   );
 }
 
 const styles = themed(() => StyleSheet.create({
-  pill: { height: 44, minWidth: 128, borderRadius: radius.pill, backgroundColor: colors.red, overflow: 'hidden', justifyContent: 'center', paddingHorizontal: 14 },
+  pill: { height: 44, minWidth: 128, borderRadius: radius.pill, backgroundColor: colors.sos, overflow: 'hidden', justifyContent: 'center', paddingHorizontal: 14 },
   sent: { backgroundColor: colors.green },
   fill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.28)' },
   inner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },

@@ -8,7 +8,7 @@ import { startSignup } from '../api/client';
 import { useMobile } from '../state/AppProvider';
 import { Button, Field } from '../components/ui';
 import { Logo } from '../components/Logo';
-import { colors } from '../styles';
+import { colors, rd } from '../styles';
 
 type AccountType = 'caregiver' | 'parent' | 'rider';
 
@@ -211,7 +211,7 @@ const styles = themed(() => StyleSheet.create({
   subtitle: { fontSize: 14, color: colors.muted, lineHeight: 20 },
   label: { fontSize: 13, fontWeight: '700', color: colors.text },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderColor: colors.blue, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14 },
+  chip: { borderWidth: 1, borderColor: colors.blue, borderRadius: rd(999), paddingVertical: 8, paddingHorizontal: 14 },
   chipOn: { backgroundColor: colors.blue },
   chipText: { color: colors.blue, fontWeight: '600', fontSize: 13 },
   chipTextOn: { color: '#FFFFFF' },

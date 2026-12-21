@@ -27,8 +27,12 @@ export function RiderRadar({ height = 340 }: { height?: number }) {
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map.current);
     layer.current = L.layerGroup().addTo(map.current);
     const resize = window.setTimeout(() => map.current?.invalidateSize(), 150);
+    // The card changes width when the page switches between one and two columns; keep the tiles in step.
+    const watcher = new ResizeObserver(() => map.current?.invalidateSize());
+    watcher.observe(host.current);
     return () => {
       window.clearTimeout(resize);
+      watcher.disconnect();
       map.current?.remove();
       map.current = null;
       framed.current = false;
@@ -63,7 +67,7 @@ export function RiderRadar({ height = 340 }: { height?: number }) {
   }, [riders, seniors]);
 
   return (
-    <div>
+    <div style={{ position: 'relative', isolation: 'isolate', overflow: 'hidden' }}>
       <div ref={host} style={{ height, width: '100%' }} aria-label="Live map of riders and seniors" />
       <p className="hint" style={{ padding: '10px 16px', margin: 0 }}>
         {riders.length} rider(s) and {seniors.length} senior(s) sharing now

@@ -5,7 +5,7 @@ import type { SosIncident, SosRiderStage } from '@eldercare/shared';
 import { SlideToConfirm } from '../../components/SlideToConfirm';
 import { useMobile, useRiderId } from '../../state/AppProvider';
 import { Avatar, Badge, Button, Card, EmptyState, Screen, SectionTitle } from '../../components/ui';
-import { colors } from '../../styles';
+import { colors, rd } from '../../styles';
 import { Reach } from './Reach';
 import { useState } from 'react';
 import { TileMap, type RouteInfo } from '../../components/TileMap';
@@ -243,7 +243,7 @@ export function RiderAlertsScreen() {
 
 const styles = themed(() => StyleSheet.create({
   banner: { backgroundColor: colors.card },
-  bannerLive: { backgroundColor: colors.red, borderColor: colors.red },
+  bannerLive: { backgroundColor: colors.sos, borderColor: colors.sos },
   liveText: { color: '#fff' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
@@ -252,7 +252,7 @@ const styles = themed(() => StyleSheet.create({
   hint: { fontSize: 13, color: colors.muted, marginTop: 4 },
   label: { fontSize: 14, color: colors.muted, fontWeight: '700' },
   alertCard: { borderColor: colors.red },
-  reasonBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.redSoft, borderRadius: 9, padding: 10, marginTop: 12 },
+  reasonBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.redSoft, borderRadius: rd(9), padding: 10, marginTop: 12 },
   reason: { fontSize: 13, fontWeight: '800', color: colors.red },
   timelineRow: { borderLeftWidth: 2, borderLeftColor: colors.blue, paddingLeft: 9, marginTop: 10 },
   contactRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },

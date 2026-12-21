@@ -1,7 +1,7 @@
 import { themed } from '../theme';
 import { StyleSheet, Text, View } from 'react-native';
 import type { DmRole } from '@eldercare/shared';
-import { colors } from '../styles';
+import { colors, rd } from '../styles';
 
 export const DM_ROLE_LABEL: Record<DmRole, string> = { senior: 'Senior', caregiver: 'Caregiver', rider: 'Rider' };
 const TINT: Record<DmRole, { bg: string; fg: string }> = themed(() => ({
@@ -33,7 +33,7 @@ export function shortTime(iso: string): string {
 }
 
 const styles = themed(() => StyleSheet.create({
-  tag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
+  tag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: rd(999) },
   tagText: { fontSize: 12, fontWeight: '700' },
   dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5, borderColor: colors.card },
 }));

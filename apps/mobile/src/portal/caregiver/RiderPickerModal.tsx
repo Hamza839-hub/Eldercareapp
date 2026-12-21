@@ -4,9 +4,10 @@ import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import { apiCall } from '../../api/client';
 import { Badge, Button } from '../../components/ui';
 import { MessageButton } from '../../components/MessageButton';
+import { CallButton } from '../../components/CallButton';
 
 
-import { colors } from '../../styles';
+import { colors, rd } from '../../styles';
 
 interface Choice {
   id: string;
@@ -76,6 +77,7 @@ export function RiderPickerModal({
                 </View>
                 <View style={{ width: 110, gap: 6 }}>
                   <MessageButton role="rider" name={rider.name} seniorId={seniorId} onOpened={onClose} />
+                  <CallButton role="rider" name={rider.name} seniorId={seniorId} compact />
                   <Button title={busy === rider.id ? 'Sending…' : 'Send'} disabled={busy !== ''} onPress={() => void pick(rider.id)} />
                 </View>
               </View>
@@ -90,7 +92,7 @@ export function RiderPickerModal({
 
 const styles = themed(() => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 8 },
+  sheet: { backgroundColor: colors.card, borderTopLeftRadius: rd(20), borderTopRightRadius: rd(20), padding: 20, gap: 8 },
   title: { fontSize: 19, fontWeight: '800', color: colors.text },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border },
   name: { fontSize: 16, fontWeight: '800', color: colors.text },

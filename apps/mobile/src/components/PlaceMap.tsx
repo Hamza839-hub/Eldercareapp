@@ -2,7 +2,7 @@ import { themed } from '../theme';
 import { useEffect, useState } from 'react';
 import { Modal, useWindowDimensions, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, radius, spacing } from '../styles';
+import { colors, radius, spacing, rd } from '../styles';
 import { TileMap } from './TileMap';
 import { useLatestFix } from '../state/location';
 
@@ -40,7 +40,7 @@ export function PlaceMapHost() {
             <TileMap
               height={Math.max(300, windowHeight - 110)}
               fitZoom={16}
-              style={{ borderRadius: 0, borderWidth: 0 }}
+              style={{ borderRadius: rd(0), borderWidth: 0 }}
               routeBetween={fix ? ['me', 'place'] : undefined}
               pins={[{ id: 'place', lat: place.lat, lng: place.lng, label: 'HERE', color: colors.red }, ...(fix ? [{ id: 'me', lat: fix.lat, lng: fix.lng, label: 'YOU', color: colors.blue }] : [])]}
             />
@@ -58,5 +58,5 @@ const styles = themed(() => StyleSheet.create({
   title: { flex: 1, fontSize: 18, fontWeight: '800', color: colors.text },
   mapWrap: { flex: 1, overflow: 'hidden', backgroundColor: colors.blueSoft },
   pin: { position: 'absolute', width: 44, height: 44 },
-  attrib: { position: 'absolute', right: 8, bottom: 8, fontSize: 11, color: '#1f2937', backgroundColor: 'rgba(255,255,255,0.85)', paddingHorizontal: 6, borderRadius: 4 },
+  attrib: { position: 'absolute', right: 8, bottom: 8, fontSize: 11, color: '#1f2937', backgroundColor: 'rgba(255,255,255,0.85)', paddingHorizontal: 6, borderRadius: rd(4) },
 }));

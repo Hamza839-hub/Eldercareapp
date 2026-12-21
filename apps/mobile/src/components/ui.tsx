@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, radius, spacing, target } from '../styles';
+import { colors, radius, spacing, target, rd, inkOn, look, shadowFor } from '../styles';
 
 export function Screen({
   title,
@@ -61,23 +61,24 @@ export function Button({
   variant?: ButtonVariant;
   disabled?: boolean;
 }) {
-  const look = {
-    primary: { bg: colors.blue, border: colors.blue, text: '#fff' },
+  const tone = {
+    primary: { bg: colors.blue, border: colors.blue, text: colors.onBlue },
     secondary: { bg: colors.blueSoft, border: colors.blueLine, text: colors.blue },
     danger: { bg: colors.redSoft, border: colors.redLine, text: colors.red },
-    emergency: { bg: colors.red, border: colors.red, text: '#fff' },
+    emergency: { bg: colors.sos, border: colors.sos, text: '#FFFFFF' },
     ghost: { bg: 'transparent', border: 'transparent', text: colors.body },
-    success: { bg: colors.green, border: colors.green, text: '#fff' },
+    success: { bg: colors.green, border: colors.green, text: inkOn(colors.green) },
   }[variant];
+  const raised = variant === 'primary' || variant === 'success' || variant === 'emergency';
   return (
     <TouchableOpacity
       activeOpacity={0.7}
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      style={[styles.button, { backgroundColor: look.bg, borderColor: look.border, opacity: disabled ? 0.5 : 1 }]}
+      style={[styles.button, { backgroundColor: tone.bg, borderColor: tone.border, opacity: disabled ? 0.5 : 1 }, raised && shadowFor(1, tone.bg)]}
     >
-      <Text style={[styles.buttonText, { color: look.text }]}>{title}</Text>
+      <Text style={[styles.buttonText, { color: tone.text }]}>{title}</Text>
     </TouchableOpacity>
   );
 }
@@ -164,12 +165,12 @@ export function Badge({ label, tone = 'blue' }: { label: string; tone?: 'blue' |
     purple: colors.purpleSoft,
   }[tone];
   const color = {
-    blue: colors.blue,
-    green: colors.green,
-    amber: colors.amber,
-    red: colors.red,
-    neutral: colors.muted,
-    purple: colors.purple,
+    blue: colors.blueInk,
+    green: colors.greenInk,
+    amber: colors.amberInk,
+    red: colors.redInk,
+    neutral: colors.body,
+    purple: colors.purpleInk,
   }[tone];
   return (
     <View style={[styles.badge, { backgroundColor: background }]}>
@@ -184,7 +185,7 @@ export function Avatar({ initials, color = colors.blue, size = 38, photo }: { in
   }
   return (
     <View style={[styles.avatar, { backgroundColor: color, width: size, height: size, borderRadius: size / 2 }]}>
-      <Text style={[styles.avatarText, { fontSize: size * 0.36 }]}>{initials}</Text>
+      <Text style={[styles.avatarText, { fontSize: size * 0.36, color: inkOn(color) }]}>{initials}</Text>
     </View>
   );
 }
@@ -271,10 +272,10 @@ const styles = themed(() => StyleSheet.create({
   grow: { flex: 1 },
   title: { fontSize: 26, fontWeight: '800', color: colors.text },
   subtitle: { fontSize: 15, color: colors.body, marginTop: 4 },
-  card: { backgroundColor: colors.card, borderRadius: radius.card, padding: spacing.md, marginBottom: spacing.md, borderWidth: 1, borderColor: colors.border, shadowColor: colors.navy, shadowOpacity: 0.05, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
-  button: { paddingVertical: 12, paddingHorizontal: spacing.md + 4, borderRadius: radius.button, borderWidth: 1, alignItems: 'center', marginTop: spacing.sm, minHeight: target.button, justifyContent: 'center' },
-  buttonText: { fontWeight: '700', fontSize: 15 },
-  badge: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 999, alignSelf: 'flex-start', flexShrink: 0, maxWidth: '55%' },
+  card: { backgroundColor: colors.card, borderRadius: radius.card, padding: spacing.md, marginBottom: spacing.md, borderWidth: look.line, borderColor: colors.border, ...shadowFor(1) },
+  button: { paddingVertical: 12, paddingHorizontal: spacing.md + 4, borderRadius: radius.button, borderWidth: 1, alignItems: 'center', marginTop: spacing.sm, minHeight: look.button.height, justifyContent: 'center' },
+  buttonText: { fontWeight: look.button.weight, fontSize: look.button.text, letterSpacing: look.button.tracking },
+  badge: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: rd(999), alignSelf: 'flex-start', flexShrink: 0, maxWidth: '55%' },
   badgeText: { fontSize: 12, fontWeight: '700' },
   avatar: { alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: '#fff', fontWeight: '800' },
@@ -285,23 +286,23 @@ const styles = themed(() => StyleSheet.create({
   statLabel: { fontSize: 13, color: colors.muted },
   statValue: { fontSize: 22, fontWeight: '800', color: colors.text },
   tabs: { flexGrow: 0, marginBottom: 12 },
-  tab: { paddingVertical: 10, paddingHorizontal: 14, minHeight: 44, justifyContent: 'center', borderRadius: 10, marginRight: 6, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  tab: { paddingVertical: 10, paddingHorizontal: 14, minHeight: 44, justifyContent: 'center', borderRadius: rd(10), marginRight: 6, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
   tabActive: { backgroundColor: colors.blueSoft, borderColor: colors.blue },
   tabText: { fontSize: 14, fontWeight: '700', color: colors.muted },
   tabTextActive: { color: colors.blue },
   field: { marginBottom: 12 },
   fieldLabel: { fontSize: 14, fontWeight: '700', color: colors.body, marginBottom: 6 },
-  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 12, minHeight: target.field, fontSize: 16, color: colors.text, backgroundColor: colors.field },
-  inputFocused: { borderColor: colors.blue, backgroundColor: colors.card },
-  sticky: { backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: spacing.md, paddingTop: spacing.sm },
+  input: { borderWidth: 1.5, borderColor: colors.inactive, borderRadius: rd(10), paddingHorizontal: 12, paddingVertical: 12, minHeight: target.field, fontSize: 16, color: colors.text, backgroundColor: colors.field },
+  inputFocused: { borderColor: colors.blue, borderWidth: 2, backgroundColor: colors.card },
+  sticky: { backgroundColor: colors.card, borderTopWidth: look.line || 1, borderTopColor: colors.border, paddingHorizontal: spacing.md, paddingTop: spacing.sm },
   empty: { alignItems: 'center', paddingVertical: spacing.lg, paddingHorizontal: spacing.md, gap: 4 },
   emptyIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.neutralSoft, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
   emptyTitle: { fontSize: 16, fontWeight: '800', color: colors.text, textAlign: 'center' },
   emptyHint: { fontSize: 14, lineHeight: 20, color: colors.muted, textAlign: 'center' },
   loading: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
-  skeleton: { backgroundColor: colors.neutralSoft, borderRadius: 6 },
-  menuRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md - 4, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.card, padding: spacing.md - 2, marginBottom: spacing.sm + 2, minHeight: 64 },
-  menuIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  skeleton: { backgroundColor: colors.neutralSoft, borderRadius: rd(6) },
+  menuRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md - 4, backgroundColor: colors.card, borderWidth: look.line, borderColor: colors.border, ...shadowFor(1), borderRadius: radius.card, padding: spacing.md - 2, marginBottom: spacing.sm + 2, minHeight: 64 },
+  menuIcon: { width: 40, height: 40, borderRadius: rd(12), alignItems: 'center', justifyContent: 'center' },
   menuLabel: { fontSize: 16, fontWeight: '800', color: colors.text },
   inputMultiline: { minHeight: 80, textAlignVertical: 'top' },
 }));

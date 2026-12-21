@@ -1,0 +1,10 @@
+import { chromium } from 'playwright-core';
+import { newPage, api } from './lib.mjs';
+import { mobileLogin } from './mobile-smoke.mjs';
+const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const page = await newPage(browser, 'live', { width: 390, height: 1500 }, { geolocation: { latitude: 33.68, longitude: 73.04 }, permissions: ['geolocation'] });
+await mobileLogin(page, 'senior');
+await page.getByText('Where everyone is').first().waitFor({ timeout: 15000 });
+await page.waitForTimeout(3500);
+await page.screenshot({ path: 'shots/live-ui-senior2.png' });
+await browser.close(); process.exit(0);

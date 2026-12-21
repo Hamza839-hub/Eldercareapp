@@ -6,9 +6,10 @@ import type { DirectMessage, DmRole } from '@eldercare/shared';
 import { apiCall } from '../../api/client';
 import { useMobile } from '../../state/AppProvider';
 import { useDm } from '../../state/dm';
+import { useCall } from '../../state/calls';
 import { Button, Loading, StickyActionBar } from '../../components/ui';
 import { OnlineDot, RoleTag } from '../../components/DmBits';
-import { colors, spacing } from '../../styles';
+import { colors, spacing, rd } from '../../styles';
 
 interface Conversation {
   messages: DirectMessage[];
@@ -23,6 +24,7 @@ const timeOf = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'nu
 export function DirectChatScreen({ connectionId, onBack }: { connectionId: string; onBack: () => void }) {
   const { user } = useMobile();
   const { subscribe, refreshThreads } = useDm();
+  const { startCall, phase: callPhase } = useCall();
   const [convo, setConvo] = useState<Conversation | null>(null);
   const [failed, setFailed] = useState(false);
   const [text, setText] = useState('');
@@ -153,6 +155,16 @@ export function DirectChatScreen({ connectionId, onBack }: { connectionId: strin
             <Text style={styles.hint}>{other.online ? 'Online' : 'Offline'}</Text>
           </View>
         </View>
+        {open ? (
+          <>
+            <TouchableOpacity style={[styles.backIcon, callPhase !== 'idle' && styles.sendOff]} disabled={callPhase !== 'idle'} onPress={() => void startCall({ id: other.id, name: other.name, role: other.role }, false)} accessibilityRole="button" accessibilityLabel={`Voice call ${other.name}`}>
+              <MaterialIcons name="call" size={24} color={colors.blue} />
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.backIcon, callPhase !== 'idle' && styles.sendOff]} disabled={callPhase !== 'idle'} onPress={() => void startCall({ id: other.id, name: other.name, role: other.role }, true)} accessibilityRole="button" accessibilityLabel={`Video call ${other.name}`}>
+              <MaterialIcons name="videocam" size={26} color={colors.blue} />
+            </TouchableOpacity>
+          </>
+        ) : null}
       </View>
 
       <ScrollView ref={logRef} style={styles.log} contentContainerStyle={styles.logContent} onContentSizeChange={() => logRef.current?.scrollToEnd({ animated: false })}>
@@ -205,7 +217,7 @@ export function DirectChatScreen({ connectionId, onBack }: { connectionId: strin
               returnKeyType="send"
             />
             <TouchableOpacity style={[styles.send, (!text.trim() || sending) && styles.sendOff]} onPress={() => void send()} disabled={!text.trim() || sending} accessibilityRole="button" accessibilityLabel="Send">
-              <MaterialIcons name="send" size={22} color="#fff" />
+              <MaterialIcons name="send" size={22} color={colors.onBlue} />
             </TouchableOpacity>
           </View>
         </StickyActionBar>
@@ -231,18 +243,18 @@ const styles = themed(() => StyleSheet.create({
   logContent: { padding: spacing.md, gap: 10 },
   row: { flexDirection: 'row' },
   rowMine: { justifyContent: 'flex-end' },
-  bubble: { maxWidth: '84%', padding: 10, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, gap: 2 },
+  bubble: { maxWidth: '84%', padding: 10, borderRadius: rd(16), backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, gap: 2 },
   bubbleMine: { backgroundColor: colors.blue, borderColor: colors.blue },
   bubblePreview: { backgroundColor: colors.blueSoft, borderColor: colors.blueLine },
   messageText: { fontSize: 16, lineHeight: 22, color: colors.text },
-  messageTextMine: { color: '#fff' },
+  messageTextMine: { color: colors.onBlue },
   meta: { fontSize: 12, color: colors.muted },
-  metaMine: { color: 'rgba(255,255,255,0.85)' },
+  metaMine: { color: colors.onBlue + 'D9' },
   typing: { fontSize: 14, color: colors.muted, fontStyle: 'italic' },
   error: { color: colors.red, fontSize: 14, paddingHorizontal: spacing.md },
   actions: { gap: spacing.sm },
   form: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  input: { flex: 1, minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: 24, paddingHorizontal: 16, backgroundColor: colors.card },
+  input: { flex: 1, minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: rd(24), paddingHorizontal: 16, backgroundColor: colors.card },
   inputText: { fontSize: 16, color: colors.text },
   locked: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.field },
   send: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' },

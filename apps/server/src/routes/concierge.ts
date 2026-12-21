@@ -4,11 +4,14 @@ import { emitFeed } from '../emitter.js';
 import { store } from '../store.js';
 import { assertRequestAccess, requireSeniorId, visibleState } from '../auth/access.js';
 import { requireRole } from '../auth/middleware.js';
-import { recordHold, retrieveIntent, stripeEnabled, stripeMode } from '../integrations/stripe.js';
+import { cancelHold, clearHold, holdFor, retrieveIntent, stripeEnabled, stripeMode } from '../integrations/stripe.js';
+import { applyHold } from './payments.js';
 import { db } from '../db.js';
 import { assertCapability } from '../auth/circle.js';
 import { randomInt } from 'node:crypto';
 import { sendPush } from '../integrations/push.js';
+import { readReceipt } from '../integrations/receiptOcr.js';
+import { dispatchOrder, orderAccepted, orderDeclined, tellEveryone } from './order.js';
 
 const SERVICE_TYPES = ['errand', 'grocery', 'bill', 'ride'] as const;
 type ServiceType = (typeof SERVICE_TYPES)[number];
@@ -79,9 +82,14 @@ conciergeRouter.post(
         if (!match) throw new HttpError(400, 'That caregiver is not on this care team');
         sentTo = { role: 'caregiver', name: match.name, accountId: match.id };
       } else if (target.role === 'rider') {
-        const match = options.riders.find((item) => item.riderId === target.riderId);
-        if (!match) throw new HttpError(400, 'That rider is not on this care team');
-        sentTo = { role: 'rider', name: match.name, riderId: match.riderId };
+        if (target.riderId) {
+          const match = options.riders.find((item) => item.riderId === target.riderId);
+          if (!match) throw new HttpError(400, 'That rider is not on this care team');
+          sentTo = { role: 'rider', name: match.name, riderId: match.riderId };
+        } else {
+          // No rider named: the nearest rider who is online is asked.
+          sentTo = { role: 'rider', name: 'the nearest rider' };
+        }
       } else {
         throw new HttpError(400, 'Choose a caregiver or a rider');
       }
@@ -106,6 +114,22 @@ conciergeRouter.post(
       ],
     };
     store.state.requests.unshift(request);
+
+    // A senior who asks for a rider is sent straight to one, paying cash at the door, exactly like a voice order. A bill is
+    // the exception: it moves real money, so a caregiver still approves it.
+    if (req.user!.role === 'senior' && sentTo?.role === 'rider' && type !== 'bill') {
+      const stored = store.state.requests[0]!;
+      const lines = stored.description.split(/[\n,;]+/).map((line) => line.trim()).filter(Boolean).slice(0, 20);
+      stored.items = (lines.length ? lines : [title]).map((name) => ({ name: name.slice(0, 60), quantity: '1', kind: type === 'grocery' ? 'grocery' as const : 'task' as const }));
+      stored.payment = 'cod';
+      store.advanceRequest(stored.id, 'PAYER_APPROVE', `Cash on delivery: ${req.user!.name} pays the rider at the door. No card was charged.`);
+      tellEveryone(stored, 'New request sent to a rider', `${req.user!.name} asked for: ${title}. Paying cash on delivery. Finding ${sentTo.riderId ? sentTo.name : 'the nearest rider'}.`);
+      dispatchOrder(stored.id);
+      emitFeed({ id: stored.id, seniorId, title, status: stored.status });
+      res.status(201).json(stored);
+      return;
+    }
+
     store.addFeed({
       seniorId,
       category: 'rider',
@@ -174,8 +198,8 @@ conciergeRouter.post(
         throw new HttpError(409, `The card hold is not in place yet (status: ${intent.status})`);
       }
       const held = intent.amount / 100;
-      recordHold(id, intent.id, held);
-      const status = store.advanceRequest(id, 'PAYER_APPROVE', `Card hold of $${held.toFixed(2)} placed with Stripe.`);
+      applyHold(request, intent.id, held, `Card hold of $${held.toFixed(2)} placed with Stripe.`);
+      const status = request.status;
       res.json({ id, status, hold: { paymentIntentId: intent.id, amount: held, mode: stripeMode() } });
       return;
     }
@@ -186,6 +210,22 @@ conciergeRouter.post(
       `Manual-capture hold simulated for $${Number(req.body?.amount ?? 0).toFixed(2)}.`,
     );
     res.json({ id, status, hold: { mode: 'simulated' } });
+  }),
+);
+
+/** Reads the total and store name off a receipt photo. Nothing is saved: the rider confirms it with /ocr. */
+conciergeRouter.post(
+  '/requests/:id/receipt-scan',
+  route(async (req, res) => {
+    const request = store.state.requests.find((item) => item.id === String(req.params.id));
+    if (!request) throw new HttpError(404, 'Request not found');
+    assertRequestAccess(req.user, request.seniorId, request.riderId);
+    if (req.user!.role !== 'admin' && req.user!.role !== 'rider') {
+      throw new HttpError(403, 'Only the assigned rider or an administrator can do that');
+    }
+    const image = String(req.body?.imageBase64 ?? '').replace(/^data:[^;]+;base64,/, '');
+    const reading = await readReceipt(image, String(req.body?.mediaType ?? 'image/jpeg'));
+    res.json({ requestId: request.id, reading });
   }),
 );
 
@@ -292,6 +332,7 @@ conciergeRouter.post(
     request.riderAccepted = true;
     request.etaMinutes = rider ? minutesBetween(rider, senior) : 15;
     request.timeline.push({ state: request.status, at: 'Just now', note: `${rider?.name ?? 'The rider'} accepted and is about ${request.etaMinutes} minutes away.` });
+    orderAccepted(request);
     res.json({ id: request.id, status: request.status, etaMinutes: request.etaMinutes });
   }),
 );
@@ -303,6 +344,11 @@ conciergeRouter.post(
     const request = assignedRiderRequest(req);
     if (request.status !== 'RIDER_ASSIGNED') throw new HttpError(409, 'You can only hand a job back before you start it');
     const rider = store.state.riders.find((item) => item.id === request.riderId);
+    // An order made by voice moves to the next nearest rider by itself.
+    if (orderDeclined(request)) {
+      res.json({ id: request.id, status: request.status });
+      return;
+    }
     if (rider) rider.status = 'online';
     request.timeline.push({ state: 'HOLD_AUTHORIZED', at: 'Just now', note: `${rider?.name ?? 'The rider'} could not take this job. It needs another rider.` });
     request.riderId = undefined;
@@ -408,7 +454,7 @@ conciergeRouter.post(
 
 conciergeRouter.post(
   '/requests/:id/cancel',
-  route((req, res) => {
+  route(async (req, res) => {
     const request = store.state.requests.find((item) => item.id === String(req.params.id));
     if (!request) throw new HttpError(404, 'Request not found');
     assertCapability(req.user, request.seniorId, 'request_services');
@@ -419,10 +465,16 @@ conciergeRouter.post(
     if (request.status === 'CLOSED_COMPLETED' || request.status === 'CANCELED_REFUNDED') {
       throw new HttpError(409, 'This request is already finished and cannot be canceled');
     }
+    // Release the money on the card first. If Stripe cannot void it, the request stays open so nothing is left held.
+    const hold = holdFor(request.id);
+    if (hold && stripeEnabled()) {
+      await cancelHold(hold.paymentIntentId);
+      clearHold(request.id);
+    }
     request.timeline.push({
       state: 'CANCELED_REFUNDED',
       at: 'Just now',
-      note: 'Stripe hold voided and circle notified.',
+      note: hold && stripeEnabled() ? 'Stripe hold voided and circle notified.' : 'Request canceled and circle notified.',
     });
     request.status = 'CANCELED_REFUNDED';
     store.releaseRider(request.riderId);

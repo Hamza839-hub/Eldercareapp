@@ -6,7 +6,7 @@ import { apiCall } from '../../api/client';
 import { useMobile } from '../../state/AppProvider';
 import { Button, Field } from '../../components/ui';
 import { addDays, parseIso, shortDate, TIME_24H, todayIso } from '../../lib/calendar';
-import { colors, radius } from '../../styles';
+import { colors, radius, rd } from '../../styles';
 
 const TIMES = ['09:00', '12:00', '15:00'];
 const DURATIONS = ['15 min', '30 min', '45 min', '1 hour', '2 hours'];
@@ -131,7 +131,7 @@ export function AddAppointmentModal({
 
 const styles = themed(() => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxHeight: '92%', padding: 24 },
+  sheet: { backgroundColor: colors.card, borderTopLeftRadius: rd(22), borderTopRightRadius: rd(22), maxHeight: '92%', padding: 24 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   title: { fontSize: 20, fontWeight: '800', color: colors.text },
   close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },

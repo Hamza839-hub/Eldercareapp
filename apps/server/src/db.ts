@@ -96,6 +96,12 @@ export interface Database {
   dms: DirectMessage[];
   /** Expo push tokens, so a phone can be notified when the app is closed. */
   pushTokens: Array<{ userId: string; token: string; platform: string; updatedAt: string }>;
+  /** Private chats between one person and the AI assistant, oldest first. */
+  aiChat: Array<{ id: string; userId: string; from: 'user' | 'ai'; text: string; at: string }>;
+  /** Card holds placed with Stripe, one per request. Kept here so a restart never loses track of a hold. */
+  holds: Array<{ requestId: string; paymentIntentId: string; amount: number; sessionId?: string; createdAt: string }>;
+  /** Stripe Checkout sessions started for a request, so one that was paid but never confirmed is found again. */
+  checkoutSessions: Array<{ requestId: string; sessionId: string; createdAt: string }>;
 }
 
 /**
@@ -118,6 +124,9 @@ export const db: Database = {
   connections: [],
   dms: [],
   pushTokens: [],
+  aiChat: [],
+  holds: [],
+  checkoutSessions: [],
 };
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -141,6 +150,9 @@ const KEYS = [
   'connections',
   'dms',
   'pushTokens',
+  'aiChat',
+  'holds',
+  'checkoutSessions',
 ] as const;
 type Key = (typeof KEYS)[number];
 

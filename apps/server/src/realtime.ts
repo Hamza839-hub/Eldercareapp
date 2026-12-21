@@ -70,9 +70,69 @@ export function createRealtime(server: HttpServer) {
     for (const seniorId of seniorIdsFor(user)) socket.join(`senior:${seniorId}`);
   });
 
+  /** Calls in progress or ringing. A person can be in one call at a time. */
+  const calls = new Map<string, { callerId: string; calleeId: string; state: 'ringing' | 'active'; video: boolean; timer?: NodeJS.Timeout }>();
+  const callOf = (userId: string) => [...calls.entries()].find(([, call]) => call.callerId === userId || call.calleeId === userId);
+  const endCall = (callId: string, reason: string, notify: string[]) => {
+    const call = calls.get(callId);
+    if (!call) return;
+    clearTimeout(call.timer);
+    calls.delete(callId);
+    for (const id of notify) dm.to(`user:${id}`).emit('call:ended', { callId, reason });
+  };
+  const RING_MS = 45000;
+
   dm.on('connection', (socket) => {
     const user = socket.data.user as SessionUser;
     socket.join(`user:${user.id}`);
+
+    socket.on('call:invite', (payload: { to?: string; callId?: string; video?: boolean }, ack?: (result: { ok: boolean; reason?: string }) => void) => {
+      const reply = typeof ack === 'function' ? ack : () => undefined;
+      const to = String(payload?.to ?? '');
+      const callId = String(payload?.callId ?? '');
+      if (!to || !callId || to === user.id || calls.has(callId)) return reply({ ok: false, reason: 'invalid' });
+      const person = callGate?.(user.id, to);
+      if (!person) return reply({ ok: false, reason: 'not-allowed' });
+      if (callOf(user.id)) return reply({ ok: false, reason: 'busy-self' });
+      if (!online.has(to)) {
+        callPushListener?.(to, person.callerName, Boolean(payload.video), callId);
+        return reply({ ok: false, reason: 'offline' });
+      }
+      if (callOf(to)) return reply({ ok: false, reason: 'busy' });
+      const timer = setTimeout(() => endCall(callId, 'missed', [user.id, to]), RING_MS);
+      calls.set(callId, { callerId: user.id, calleeId: to, state: 'ringing', video: Boolean(payload.video), timer });
+      dm.to(`user:${to}`).emit('call:incoming', { callId, video: Boolean(payload.video), from: { id: user.id, name: person.callerName, role: person.callerRole } });
+      reply({ ok: true });
+    });
+
+    /** accept, decline, cancel, end and signal all act on a call this account is part of. */
+    const mine = (callId: unknown) => {
+      const call = calls.get(String(callId));
+      if (!call || (call.callerId !== user.id && call.calleeId !== user.id)) return null;
+      return { id: String(callId), call, otherId: call.callerId === user.id ? call.calleeId : call.callerId };
+    };
+    socket.on('call:accept', (payload: { callId?: string }) => {
+      const found = mine(payload?.callId);
+      if (!found || found.call.calleeId !== user.id || found.call.state !== 'ringing') return;
+      clearTimeout(found.call.timer);
+      found.call.state = 'active';
+      dm.to(`user:${found.otherId}`).emit('call:accepted', { callId: found.id });
+      // Other devices of the same account stop ringing.
+      socket.to(`user:${user.id}`).emit('call:ended', { callId: found.id, reason: 'answered-elsewhere' });
+    });
+    socket.on('call:decline', (payload: { callId?: string }) => {
+      const found = mine(payload?.callId);
+      if (found && found.call.calleeId === user.id) endCall(found.id, 'declined', [found.otherId]);
+    });
+    socket.on('call:end', (payload: { callId?: string }) => {
+      const found = mine(payload?.callId);
+      if (found) endCall(found.id, found.call.state === 'ringing' ? 'canceled' : 'ended', [found.otherId]);
+    });
+    socket.on('call:signal', (payload: { callId?: string; data?: unknown }) => {
+      const found = mine(payload?.callId);
+      if (found) dm.to(`user:${found.otherId}`).emit('call:signal', { callId: found.id, data: payload.data });
+    });
+
     online.set(user.id, (online.get(user.id) ?? 0) + 1);
     if (online.get(user.id) === 1) dmPresenceListener?.(user.id, true);
     socket.on('disconnect', () => {
@@ -80,6 +140,8 @@ export function createRealtime(server: HttpServer) {
       if (left <= 0) {
         online.delete(user.id);
         dmPresenceListener?.(user.id, false);
+        const active = callOf(user.id);
+        if (active) endCall(active[0], 'dropped', [active[1].callerId === user.id ? active[1].calleeId : active[1].callerId]);
       } else online.set(user.id, left);
     });
   });
@@ -120,6 +182,17 @@ export function createRealtime(server: HttpServer) {
 let dmPresenceListener: ((userId: string, online: boolean) => void) | null = null;
 export function onDmPresence(listener: (userId: string, online: boolean) => void): void {
   dmPresenceListener = listener;
+}
+
+/** Set by the chat routes: says whether one account may call another, and how to show the caller. */
+let callGate: ((callerId: string, calleeId: string) => { callerName: string; callerRole: string } | null) | null = null;
+export function onCallGate(gate: NonNullable<typeof callGate>): void {
+  callGate = gate;
+}
+/** Set by the chat routes: sends a push when the person being called is not connected. */
+let callPushListener: ((calleeId: string, callerName: string, video: boolean, callId: string) => void) | null = null;
+export function onCallPush(listener: NonNullable<typeof callPushListener>): void {
+  callPushListener = listener;
 }
 
 export type Realtime = ReturnType<typeof createRealtime>;

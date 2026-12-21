@@ -1,14 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { ThemeToggle } from '../components/ThemeToggle';
-import { Link, Navigate } from 'react-router-dom';
-import { Bike, Check, HeartHandshake, UserRound } from 'lucide-react';
+import { DesignButton, DesignPickerHost } from '../components/DesignPicker';
+import { Navigate } from 'react-router-dom';
+import { Check, MapPinned, Siren, Users } from 'lucide-react';
 import { useApp, homePath } from '../state/AppProvider';
 import { Button, Field } from '../components/ui';
 import { Logo } from '../components/Logo';
-import { SystemStatus } from '../components/SystemStatus';
 import { TEST_ACCOUNTS, type TestAccount } from './testAccounts';
 
-/** Sign in for the caregiver, the senior they care for, and the riders caregivers send out. */
+/** Sign in to the operations console. Administrators only. */
 export function Login() {
   const { login, session, restoring, notice, clearNotice } = useApp();
   const [email, setEmail] = useState('');
@@ -46,35 +46,36 @@ export function Login() {
 
   return (
     <div className="auth-page">
-      <div className="theme-float"><ThemeToggle /></div>
+      <DesignPickerHost />
+      <div className="theme-float"><DesignButton /><ThemeToggle /></div>
       <div className="auth-art">
         <div className="brand">
           <Logo size={44} tone="light" />
-          <div><strong>ElderCare</strong><small>Care platform</small></div>
+          <div><strong>ElderCare</strong><small>Operations console</small></div>
         </div>
         <div>
-          <h1>Caring for someone you love, made simpler.</h1>
-          <p>Medicines, errands, tasks and emergencies for the person you look after, in one place you both can use.</p>
+          <h1>Every errand, rider and alert in one place.</h1>
+          <p>Run care operations for seniors, caregivers and riders from a single console.</p>
         </div>
         <div className="auth-who">
           <div>
-            <HeartHandshake size={22} aria-hidden="true" />
-            <p><strong>Caregivers</strong><span>Follow medicines, approve errands, answer an emergency alert, and keep the care circle in step.</span></p>
+            <Users size={22} aria-hidden="true" />
+            <p><strong>People</strong><span>Manage caregivers, seniors and riders, their links, and their access.</span></p>
           </div>
           <div>
-            <UserRound size={22} aria-hidden="true" />
-            <p><strong>Seniors</strong><span>Ask for help with one big button, check in each morning, and confirm medicines.</span></p>
+            <MapPinned size={22} aria-hidden="true" />
+            <p><strong>Dispatch</strong><span>Watch the live map, review requests, and assign or cancel jobs.</span></p>
           </div>
           <div>
-            <Bike size={22} aria-hidden="true" />
-            <p><strong>Riders</strong><span>Take errands and emergency checks that a caregiver sends you, and confirm each handover.</span></p>
+            <Siren size={22} aria-hidden="true" />
+            <p><strong>Safety</strong><span>Answer emergency alerts, clear riders for dispatch, and audit every payment.</span></p>
           </div>
         </div>
       </div>
 
       <form className="auth-form" onSubmit={submit}>
         <h2>Sign in</h2>
-        <p>Use your ElderCare email and password.</p>
+        <p>Use your administrator email and password.</p>
 
         <Field label="Email">
           <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" required />
@@ -96,8 +97,6 @@ export function Login() {
           {busy ? 'Please wait…' : 'Sign in'}
         </Button>
 
-        <p className="hint">New here? <Link to="/register">Create an account</Link></p>
-
         {import.meta.env.DEV && (
           <div className="test-accounts" aria-label="Test accounts">
             <p className="hint">Test accounts (development only)</p>
@@ -110,7 +109,6 @@ export function Login() {
             </div>
           </div>
         )}
-        <p className="hint"><SystemStatus /></p>
       </form>
     </div>
   );

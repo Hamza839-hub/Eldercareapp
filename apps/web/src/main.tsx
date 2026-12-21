@@ -6,8 +6,12 @@ import { AppProvider } from './state/AppProvider';
 import './styles.css';
 import './styles.mobile.css';
 import './theme.css';
+import './designs.css';
+import { applyDesign } from './lib/design';
 import { applyTheme, watchSystemTheme } from './lib/theme';
 
+// Look first, then mode: until a mode is chosen it follows the look.
+applyDesign();
 applyTheme();
 watchSystemTheme();
 

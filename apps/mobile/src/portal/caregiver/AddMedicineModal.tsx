@@ -6,7 +6,7 @@ import type { DoseStep, MedicationForm } from '@eldercare/shared';
 import { apiCall } from '../../api/client';
 import { useMobile } from '../../state/AppProvider';
 import { Button, Field, Tabs } from '../../components/ui';
-import { colors } from '../../styles';
+import { colors, rd } from '../../styles';
 
 const FORMS: MedicationForm[] = ['Tablet', 'Capsule', 'Liquid', 'Injection', 'Drops', 'Inhaler', 'Patch', 'Cream', 'Spray', 'Suppository', 'Other'];
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -192,7 +192,7 @@ export function AddMedicineModal({
 
 const styles = themed(() => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxHeight: '90%', padding: 20 },
+  sheet: { backgroundColor: colors.card, borderTopLeftRadius: rd(22), borderTopRightRadius: rd(22), maxHeight: '90%', padding: 20 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   title: { fontSize: 20, fontWeight: '800', color: colors.text },
   body: { gap: 12, paddingBottom: 24 },

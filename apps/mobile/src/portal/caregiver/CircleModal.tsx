@@ -5,7 +5,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { apiCall } from '../../api/client';
 import { useMobile } from '../../state/AppProvider';
 import { Badge, Button, Card, Field } from '../../components/ui';
-import { colors } from '../../styles';
+import { colors, rd } from '../../styles';
 
 interface Member {
   id: string;
@@ -204,7 +204,7 @@ export function CircleModal({
 
 const styles = themed(() => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxHeight: '92%', padding: 20, gap: 10 },
+  sheet: { backgroundColor: colors.card, borderTopLeftRadius: rd(22), borderTopRightRadius: rd(22), maxHeight: '92%', padding: 20, gap: 10 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: 20, fontWeight: '800', color: colors.text, flex: 1 },
   body: { gap: 12, paddingBottom: 24 },

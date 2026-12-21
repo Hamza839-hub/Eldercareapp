@@ -8,7 +8,7 @@ import { apiCall } from '../../api/client';
 import { useMobile } from '../../state/AppProvider';
 import { Button, Screen } from '../../components/ui';
 import { currentFix } from '../../state/location';
-import { colors } from '../../styles';
+import { colors, rd } from '../../styles';
 
 const POLL_MS = 2500;
 type Person = { name: string; role: ChatMessage['senderRole'] };
@@ -165,7 +165,7 @@ export function ChatScreen() {
                       accessibilityRole="link"
                       accessibilityLabel="Open the shared location in Maps"
                     >
-                      <MaterialIcons name="place" size={20} color={mine ? '#fff' : colors.blue} />
+                      <MaterialIcons name="place" size={20} color={mine ? colors.onBlue : colors.blue} />
                       <View>
                         <Text style={[styles.messageText, mine && styles.messageTextMine, styles.strong]}>Shared a location</Text>
                         <Text style={[styles.meta, mine && styles.metaMine]}>
@@ -206,7 +206,7 @@ export function ChatScreen() {
             <MaterialIcons name="place" size={22} color={colors.blue} />
           </TouchableOpacity>
           <TouchableOpacity style={[styles.send, (!text.trim() || sending) && styles.sendOff]} onPress={() => void send(text)} disabled={!text.trim() || sending} accessibilityRole="button" accessibilityLabel="Send">
-            <MaterialIcons name="send" size={22} color="#fff" />
+            <MaterialIcons name="send" size={22} color={colors.onBlue} />
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
@@ -220,35 +220,35 @@ const styles = themed(() => StyleSheet.create({
   strong: { fontWeight: '800' },
   pickRow: { flexDirection: 'row', gap: 8 },
   people: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  personChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
+  personChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: rd(999) },
   personName: { fontSize: 13, fontWeight: '800' },
   personRole: { fontSize: 12, fontWeight: '600' },
-  log: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 14, backgroundColor: colors.card },
+  log: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: rd(14), backgroundColor: colors.card },
   logContent: { padding: 12, gap: 10 },
   row: { flexDirection: 'row' },
   rowMine: { justifyContent: 'flex-end' },
-  bubble: { maxWidth: '84%', padding: 10, borderRadius: 16, backgroundColor: colors.blueSoft, gap: 2 },
+  bubble: { maxWidth: '84%', padding: 10, borderRadius: rd(16), backgroundColor: colors.blueSoft, gap: 2 },
   bubbleMine: { backgroundColor: colors.blue },
   bubbleAssistant: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
   bubblePin: { backgroundColor: colors.amberSoft, borderWidth: 1, borderColor: colors.amberLine },
   meta: { fontSize: 12, color: colors.muted },
-  metaMine: { color: 'rgba(255,255,255,0.85)' },
+  metaMine: { color: colors.onBlue + 'D9' },
   messageText: { fontSize: 16, lineHeight: 22, color: colors.text },
-  messageTextMine: { color: '#fff' },
+  messageTextMine: { color: colors.onBlue },
   messageTextPin: { fontWeight: '800', color: colors.amberInk },
   askRow: { flexGrow: 0 },
   askContent: { gap: 8, paddingVertical: 2 },
-  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: rd(22), borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: colors.blue, borderColor: colors.blue },
   chipText: { fontSize: 15, fontWeight: '700', color: colors.blue },
-  chipTextOn: { color: '#fff' },
+  chipTextOn: { color: colors.onBlue },
   form: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  input: { flex: 1, minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: 24, paddingHorizontal: 16, fontSize: 16, backgroundColor: colors.card, color: colors.text },
+  input: { flex: 1, minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: rd(24), paddingHorizontal: 16, fontSize: 16, backgroundColor: colors.card, color: colors.text },
   send: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' },
   sendOff: { opacity: 0.5 },
   locate: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   place: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
-  door: { gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.amberLine, backgroundColor: colors.amberSoft },
+  door: { gap: 8, padding: 12, borderRadius: rd(12), borderWidth: 1, borderColor: colors.amberLine, backgroundColor: colors.amberSoft },
   doorText: { fontSize: 15, lineHeight: 21, color: colors.amberInk },
   error: { color: colors.red, fontSize: 14 },
 }));

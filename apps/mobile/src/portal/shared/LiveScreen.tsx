@@ -9,8 +9,9 @@ import { apiCall } from '../../api/client';
 import { useMobile } from '../../state/AppProvider';
 import { startCaregiverShare, stopCaregiverShare, useCaregiverShare } from '../../state/location';
 import { MessageButton } from '../../components/MessageButton';
+import { CallButton } from '../../components/CallButton';
 import { Button, Card, Screen, SectionTitle } from '../../components/ui';
-import { colors } from '../../styles';
+import { colors, rd, inkOn } from '../../styles';
 
 const POLL_MS = 5000;
 const MAP_HEIGHT = 260;
@@ -30,7 +31,7 @@ const distanceText = (meters: number) => (meters < 1000 ? `${meters} m` : `${(me
 
 /** Live map of one senior: who is sharing, and each rider on the way with distance and arrival time. */
 export function LiveView({ seniorId, canShare }: { seniorId: string; canShare: boolean }) {
-  const { role } = useMobile();
+  const { role, user } = useMobile();
   const [snapshot, setSnapshot] = useState<LiveSnapshot | null>(null);
   const [problem, setProblem] = useState('');
   const [minutes, setMinutes] = useState(60);
@@ -94,43 +95,53 @@ export function LiveView({ seniorId, canShare }: { seniorId: string; canShare: b
 
       {trips.map((trip) => (
         <View key={trip.requestId} style={[styles.trip, trip.arrived && styles.tripArrived]}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.strong}>
-              {trip.riderName.split(' ')[0]} <Text style={styles.hint}>· {trip.title}</Text>
+          <View style={styles.tripTop}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.strong}>
+                {trip.riderName.split(' ')[0]} <Text style={styles.hint}>· {trip.title}</Text>
+              </Text>
+              <Text style={styles.hint}>
+                {trip.destination?.label ?? 'Destination not shared yet'}
+                {trip.distanceMeters !== null && !trip.arrived ? ` · ${distanceText(trip.distanceMeters)} to go` : ''}
+              </Text>
+            </View>
+            <Text style={[styles.eta, trip.arrived && { color: colors.green }]}>
+              {trip.arrived ? 'Arrived' : trip.etaMinutes === null ? 'Waiting for GPS' : `${trip.etaMinutes} min`}
             </Text>
-            <Text style={styles.hint}>
-              {trip.destination?.label ?? 'Destination not shared yet'}
-              {trip.distanceMeters !== null && !trip.arrived ? ` · ${distanceText(trip.distanceMeters)} to go` : ''}
-            </Text>
+            {trip.destination ? (
+              <TouchableOpacity
+                style={styles.mapsHit}
+                onPress={() => showOnMap({ lat: trip.destination!.lat, lng: trip.destination!.lng, label: trip.destination!.label ?? 'Destination' })}
+                accessibilityRole="link"
+                accessibilityLabel="Show the destination on the map"
+              >
+                <MaterialIcons name="navigation" size={22} color={colors.blue} />
+              </TouchableOpacity>
+            ) : null}
           </View>
-          {role !== 'rider' ? <MessageButton role="rider" name={trip.riderName} seniorId={seniorId} /> : null}
-          <Text style={[styles.eta, trip.arrived && { color: colors.green }]}>
-            {trip.arrived ? 'Arrived' : trip.etaMinutes === null ? 'Waiting for GPS' : `${trip.etaMinutes} min`}
-          </Text>
-          {trip.destination ? (
-            <TouchableOpacity
-              style={styles.mapsHit}
-              onPress={() => showOnMap({ lat: trip.destination!.lat, lng: trip.destination!.lng, label: trip.destination!.label ?? 'Destination' })}
-              accessibilityRole="link"
-              accessibilityLabel="Show the destination on the map"
-            >
-              <MaterialIcons name="navigation" size={22} color={colors.blue} />
-            </TouchableOpacity>
+          {role !== 'rider' ? (
+            <View style={styles.tripActions}>
+              <View style={{ flex: 1 }}><MessageButton role="rider" name={trip.riderName} seniorId={seniorId} /></View>
+              <View style={{ flex: 2 }}><CallButton role="rider" name={trip.riderName} seniorId={seniorId} /></View>
+            </View>
           ) : null}
         </View>
       ))}
 
-      {people.map((person) => (
-        <View key={`row-${person.role}:${person.id}`} style={styles.personRow}>
-          <View style={[styles.dot, { backgroundColor: ROLE_COLOR[person.role] }]}>
-            <Text style={styles.dotText}>{initial(person.name)}</Text>
+      {people.map((person) => {
+        const you = (role === 'senior' && person.role === 'senior') || (role === 'caregiver' && person.role === 'caregiver' && person.id === user?.id);
+        return (
+          <View key={`row-${person.role}:${person.id}`} style={styles.personRow}>
+            <View style={[styles.dot, { backgroundColor: ROLE_COLOR[person.role] }]}>
+              <Text style={[styles.dotText, { color: inkOn(ROLE_COLOR[person.role]) }]}>{initial(person.name)}</Text>
+            </View>
+            <View style={styles.personText}>
+              <Text style={styles.strong} numberOfLines={1}>{you ? `${person.name} (you)` : person.name}</Text>
+              <Text style={styles.hint}>{ROLE_NAME[person.role]} · updated {timeOf(person.at)}</Text>
+            </View>
           </View>
-          <Text style={styles.strong}>{person.name}</Text>
-          <Text style={styles.hint}>
-            {ROLE_NAME[person.role]} · {timeOf(person.at)}
-          </Text>
-        </View>
-      ))}
+        );
+      })}
 
       {canShare ? (
         <View style={styles.share}>
@@ -193,23 +204,26 @@ const styles = themed(() => StyleSheet.create({
   strong: { fontSize: 16, fontWeight: '800', color: colors.text },
   attrib: { fontSize: 11, color: colors.muted, textAlign: 'right', marginTop: -6 },
   error: { color: colors.red, fontSize: 14 },
-  map: { height: MAP_HEIGHT, borderRadius: 16, backgroundColor: colors.blueSoft, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  map: { height: MAP_HEIGHT, borderRadius: rd(16), backgroundColor: colors.blueSoft, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   line: { position: 'absolute', height: 0, borderTopWidth: 3, borderStyle: 'dashed', borderColor: colors.purple },
-  dest: { position: 'absolute', width: 18, height: 18, borderRadius: 4, backgroundColor: colors.navy, borderWidth: 3, borderColor: '#fff' },
+  dest: { position: 'absolute', width: 18, height: 18, borderRadius: rd(4), backgroundColor: colors.navy, borderWidth: 3, borderColor: '#fff' },
   pin: { position: 'absolute', width: 34, height: 34, borderRadius: 17, borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   pinText: { color: '#fff', fontWeight: '800', fontSize: 15 },
   empty: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 20 },
-  trip: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
+  trip: { gap: 10, padding: 12, borderRadius: rd(12), borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
+  tripTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  tripActions: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   tripArrived: { backgroundColor: colors.greenSoft, borderColor: colors.greenLine },
   eta: { fontSize: 16, fontWeight: '800', color: colors.purpleInk },
   mapsHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  personRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  dot: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  dotText: { color: '#fff', fontWeight: '800', fontSize: 13 },
-  share: { gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.field },
+  personRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8, paddingHorizontal: 12, borderRadius: rd(12), borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
+  personText: { flex: 1, gap: 2 },
+  dot: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  dotText: { color: '#fff', fontWeight: '800', fontSize: 17 },
+  share: { gap: 8, padding: 12, borderRadius: rd(12), borderWidth: 1, borderColor: colors.border, backgroundColor: colors.field },
   durations: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: rd(22), borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: colors.blue, borderColor: colors.blue },
   chipText: { fontSize: 15, fontWeight: '700', color: colors.blue },
-  chipTextOn: { color: '#fff' },
+  chipTextOn: { color: colors.onBlue },
 }));

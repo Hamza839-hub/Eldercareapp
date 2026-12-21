@@ -16,17 +16,17 @@ interface Recipients {
 }
 
 /**
- * Lets a senior choose who a request goes to. A caregiver always approves and pays before anything is sent,
- * so choosing a rider only says who they would like to do it.
+ * Lets a senior choose who a request goes to. With `direct`, a rider is asked right away and the senior pays cash at the
+ * door. Without it (a bill), a caregiver still approves and pays first, so a rider here only says who they would like.
  */
-export function SendToPicker({ seniorId, value, onChange }: { seniorId: string; value: SendTo | null; onChange: (next: SendTo | null) => void }) {
+export function SendToPicker({ seniorId, value, onChange, direct = false }: { seniorId: string; value: SendTo | null; onChange: (next: SendTo | null) => void; direct?: boolean }) {
   const [options, setOptions] = useState<Recipients | null>(null);
 
   useEffect(() => {
     void apiCall<Recipients>('GET', `/concierge/recipients?seniorId=${encodeURIComponent(seniorId)}`).then((result) => setOptions(result.data ?? null));
   }, [seniorId]);
 
-  if (!options || (options.caregivers.length === 0 && options.riders.length === 0)) return null;
+  if (!options) return null;
   const isAll = value === null;
   const chip = (key: string, label: string, selected: boolean, onPress: () => void) => (
     <TouchableOpacity key={key} activeOpacity={0.7} style={[styles.chip, selected && styles.chipOn]} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected }}>
@@ -40,11 +40,14 @@ export function SendToPicker({ seniorId, value, onChange }: { seniorId: string; 
       <View style={styles.chips}>
         {chip('all', 'My caregivers', isAll, () => onChange(null))}
         {options.caregivers.map((item) => chip(`c-${item.id}`, `Caregiver: ${item.name}`, value?.accountId === item.id, () => onChange({ role: 'caregiver', accountId: item.id })))}
+        {chip('r-nearest', 'Nearest rider', value?.role === 'rider' && !value.riderId, () => onChange({ role: 'rider' }))}
         {options.riders.map((item) => chip(`r-${item.riderId}`, `Rider: ${item.name}`, value?.riderId === item.riderId, () => onChange({ role: 'rider', riderId: item.riderId })))}
       </View>
       <Text style={styles.hint}>
         {value?.role === 'rider'
-          ? 'Your caregiver still has to approve and pay first. They will see that you asked for this rider.'
+          ? direct
+            ? 'The rider is asked right away and your caregiver is told. You pay the rider in cash at the door.'
+            : 'Your caregiver still has to approve and pay first. They will see that you asked for this rider.'
           : 'Your caregiver approves and pays, then a rider is sent.'}
       </Text>
     </View>

@@ -16,6 +16,8 @@ import { dispatchRouter } from './dispatch.js';
 import { familyRouter } from './family.js';
 import { chatRouter } from './chat.js';
 import { dmRouter } from './dm.js';
+import { aiRouter } from './ai.js';
+import { orderRouter } from './order.js';
 import { locationRouter } from './location.js';
 import { liveRouter } from './live.js';
 import { monitoringRouter } from './monitoring.js';
@@ -38,6 +40,23 @@ apiRouter.get('/system/status', (_req, res) => {
   });
 });
 
+/**
+ * Public: where Stripe Checkout sends the customer afterwards. It only shows a message (nothing from the address is
+ * echoed back) and the app confirms the payment itself by asking the server to read the session from Stripe.
+ */
+apiRouter.get('/payments/return', (req, res) => {
+  const paid = req.query.result === 'success';
+  res
+    .type('html')
+    .set('Cache-Control', 'no-store')
+    .send(
+      `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ElderCare payment</title>` +
+        `<body style="font-family:system-ui,sans-serif;text-align:center;padding:48px 20px;color:#17293b">` +
+        `<h1 style="font-size:26px">${paid ? 'Payment received' : 'Payment not completed'}</h1>` +
+        `<p style="font-size:18px;color:#35506a">${paid ? 'You can close this page and return to ElderCare. The request is being approved.' : 'No money was taken. You can close this page and try again in ElderCare.'}</p></body>`,
+    );
+});
+
 /** Everything below requires a signed-in account. */
 apiRouter.use(authenticate);
 
@@ -50,6 +69,8 @@ apiRouter.use('/seniors', seniorsRouter);
 apiRouter.use('/family-circles', familyRouter);
 apiRouter.use('/chat', chatRouter);
 apiRouter.use('/dm', dmRouter);
+apiRouter.use('/ai', aiRouter);
+apiRouter.use('/ai/order', orderRouter);
 apiRouter.use('/care-hub', careHubRouter);
 apiRouter.use('/monitoring', monitoringRouter);
 apiRouter.use('/vault', vaultRouter);

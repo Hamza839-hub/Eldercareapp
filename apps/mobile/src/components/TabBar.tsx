@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, radius, spacing } from '../styles';
+import { colors, inkOn, look, radius, rd, shadowFor, spacing } from '../styles';
 import { useMobile } from '../state/AppProvider';
 import { useTextSize } from '../lib/textScale';
 import { HoldToSos } from './HoldToSos';
@@ -61,9 +61,12 @@ export function PortalShell({
   const { size, cycle } = useTextSize();
   const { online } = useMobile();
   const split = center ? Math.ceil(tabs.length / 2) : tabs.length;
+  // SOS red always uses the deep emergency red, so its white icon stays readable in every look.
+  const centerFill = !center?.color ? colors.blue : center.color === colors.red ? colors.sos : center.color;
 
   const renderTab = (tab: Tab) => (
     <TouchableOpacity key={tab.key} activeOpacity={0.7} style={styles.tab} onPress={() => onSelect(tab.key)} accessibilityRole="button" accessibilityLabel={tab.label} accessibilityState={{ selected: active(tab) }}>
+      {look.tab === 'flat' && active(tab) ? <View style={styles.marker} /> : null}
       <View style={[styles.iconWrap, active(tab) && styles.iconWrapActive]}>
         <MaterialIcons name={tab.icon} size={24} color={active(tab) ? colors.blue : colors.inactive} />
         {tab.badge && tab.badge > 0 ? (
@@ -104,11 +107,11 @@ export function PortalShell({
               <TouchableOpacity
                 activeOpacity={0.85}
                 onPress={center.onPress}
-                style={[styles.centerBtn, { backgroundColor: center.color ?? colors.blue }]}
+                style={[styles.centerBtn, { backgroundColor: centerFill }]}
                 accessibilityRole="button"
                 accessibilityLabel={center.label}
               >
-                <MaterialIcons name={center.icon} size={30} color="#fff" />
+                <MaterialIcons name={center.icon} size={30} color={inkOn(centerFill)} />
               </TouchableOpacity>
               <Text style={styles.centerLabel} numberOfLines={1}>{center.label}</Text>
             </View>
@@ -130,17 +133,28 @@ const styles = themed(() => StyleSheet.create({
   sizeText: { fontSize: 13, fontWeight: '700', color: colors.body },
   offline: { marginHorizontal: spacing.md, marginBottom: spacing.sm, minHeight: 40, paddingHorizontal: 12, borderRadius: radius.button, backgroundColor: colors.amberSoft, flexDirection: 'row', alignItems: 'center', gap: 8 },
   offlineText: { flex: 1, fontSize: 13, fontWeight: '700', color: colors.amberInk },
-  barWrap: { paddingHorizontal: spacing.md, paddingTop: spacing.xs, backgroundColor: 'transparent' },
-  bar: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 24, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 6, paddingVertical: 6, shadowColor: colors.shadow, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.12, shadowRadius: 18, elevation: 10 },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 56 },
-  iconWrap: { width: 52, height: 30, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  iconWrapActive: { backgroundColor: colors.blueSoft },
+  barWrap: look.tab === 'floating'
+    ? { paddingHorizontal: spacing.md, paddingTop: spacing.xs, backgroundColor: 'transparent' }
+    : { paddingHorizontal: 0, paddingTop: 0, backgroundColor: 'transparent' },
+  bar: look.tab === 'floating'
+    ? { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: rd(24), borderWidth: 1, borderColor: colors.border, paddingHorizontal: 6, paddingVertical: 6, ...shadowFor(2) }
+    : look.tab === 'chunky'
+      ? { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderTopLeftRadius: rd(22), borderTopRightRadius: rd(22), paddingHorizontal: 10, paddingTop: 10, paddingBottom: 6, ...shadowFor(2) }
+      : { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.text, paddingHorizontal: 4 },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: look.tab === 'chunky' ? 62 : 56 },
+  marker: { position: 'absolute', top: 0, left: '22%', right: '22%', height: 3, backgroundColor: colors.blue },
+  iconWrap: look.tab === 'flat'
+    ? { width: 52, height: 30, alignItems: 'center', justifyContent: 'center' }
+    : { width: look.tab === 'chunky' ? 62 : 52, height: look.tab === 'chunky' ? 34 : 30, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  iconWrapActive: look.tab === 'flat' ? {} : { backgroundColor: colors.blueSoft },
   centerSlot: { width: 76, alignItems: 'center', justifyContent: 'flex-end', minHeight: 56 },
-  centerBtn: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', marginTop: -30, borderWidth: 4, borderColor: '#fff', shadowColor: colors.shadow, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.25, shadowRadius: 10, elevation: 12 },
+  centerBtn: look.tab === 'flat'
+    ? { width: 52, height: 52, borderRadius: rd(14), alignItems: 'center', justifyContent: 'center', marginTop: 2 }
+    : { width: look.tab === 'chunky' ? 66 : 60, height: look.tab === 'chunky' ? 66 : 60, borderRadius: look.tab === 'chunky' ? 33 : 30, alignItems: 'center', justifyContent: 'center', marginTop: look.tab === 'chunky' ? -34 : -30, borderWidth: 4, borderColor: colors.card, ...shadowFor(2) },
   centerLabel: { fontSize: 11, fontWeight: '800', color: colors.body, marginTop: 2 },
-  badge: { position: 'absolute', top: -2, right: 6, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: colors.red, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#fff' },
-  badgeText: { color: '#fff', fontSize: 11, fontWeight: '800' },
-  dot: { position: 'absolute', top: 0, right: 14, width: 12, height: 12, borderRadius: 6, backgroundColor: colors.red, borderWidth: 2, borderColor: '#fff' },
+  badge: { position: 'absolute', top: -2, right: 6, minWidth: 18, height: 18, borderRadius: rd(9), paddingHorizontal: 4, backgroundColor: colors.sos, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.card },
+  badgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
+  dot: { position: 'absolute', top: 0, right: 14, width: 12, height: 12, borderRadius: 6, backgroundColor: colors.sos, borderWidth: 2, borderColor: colors.card },
   tabLabel: { fontSize: 12, color: colors.inactive, fontWeight: '600' },
   tabLabelActive: { color: colors.blue, fontWeight: '800' },
 }));

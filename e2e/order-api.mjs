@@ -1,0 +1,16 @@
+import { api, ACCOUNTS } from './lib.mjs';
+const S = 'senior-margaret';
+const boot = await api('primary', 'GET', '/bootstrap');
+console.log('riders:', boot.riders?.map((r) => `${r.name}:${r.status}/${r.clearanceStatus}`).join(' | '));
+const draft = await api('senior', 'POST', '/ai/order/draft', { seniorId: S, text: 'I need 2 liters of milk, 1 loaf of bread, and 2 strips of Panadol. Please ring the bell twice.' });
+console.log('\nDRAFT', draft.http, JSON.stringify({ heard: draft.heard, items: draft.items, notes: draft.notes, suggestPhoto: draft.suggestPhoto, clarification: draft.clarification }));
+const vague = await api('senior', 'POST', '/ai/order/draft', { seniorId: S, text: 'hmm well the weather is nice today' });
+console.log('VAGUE', vague.http, JSON.stringify({ items: vague.items, clarification: vague.clarification }));
+const conf = await api('senior', 'POST', '/ai/order/confirm', { seniorId: S, items: draft.items, notes: draft.notes, payment: 'cod' });
+console.log('\nCONFIRM', conf.http, JSON.stringify(conf));
+const peek = async () => { const b = await api('primary', 'GET', '/bootstrap'); const r = b.requests.find((x) => x.id === conf.id); return `${r.status} rider=${r.riderId ?? '-'} offer=${r.offer?.riderId ?? '-'} tried=${JSON.stringify(r.offer?.tried ?? [])}`; };
+console.log('t+0  ', await peek());
+await new Promise((r) => setTimeout(r, 15000));
+console.log('t+15 ', await peek(), '(first rider timed out, next nearest asked)');
+const b = await api('primary', 'GET', '/bootstrap'); const req = b.requests.find((x) => x.id === conf.id);
+console.log('timeline:'); req.timeline.forEach((t) => console.log('  -', t.note));

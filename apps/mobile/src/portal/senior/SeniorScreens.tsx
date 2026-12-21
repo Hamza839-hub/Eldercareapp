@@ -1,12 +1,16 @@
 import { themed } from '../../theme';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Linking, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { apiCall } from '../../api/client';
 import { EmergencyCardModal } from '../shared/EmergencyCardModal';
+import type { DmPerson } from '@eldercare/shared';
 import { useMobile } from '../../state/AppProvider';
+import { useCall } from '../../state/calls';
+import { OnlineDot } from '../../components/DmBits';
+import { VoiceOrderModal } from '../../components/VoiceOrderModal';
 import { Badge, Button, Card, EmptyState, Field, MenuRow, Screen, SectionTitle } from '../../components/ui';
-import { colors } from '../../styles';
+import { colors, rd, inkOn } from '../../styles';
 import { RiderUpdate, SosRiderLine } from '../shared/RiderUpdate';
 import { LiveCard } from '../shared/LiveScreen';
 import { SendToPicker, type SendTo } from '../../components/SendToPicker';
@@ -48,10 +52,44 @@ function CallButtons({ contacts }: { contacts: { id: string; name: string; phone
   );
 }
 
+/** People on the care team who can be called inside the app, with a voice and a video button each. */
+function CareTeamCalls({ onStarted }: { onStarted: () => void }) {
+  const { startCall, phase } = useCall();
+  const [people, setPeople] = useState<DmPerson[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    void apiCall<{ people: DmPerson[] }>('GET', '/dm/people').then((result) => { if (live) setPeople(result.data?.people ?? []); });
+    return () => { live = false; };
+  }, []);
+  if (!people || people.length === 0) return null;
+  const begin = (person: DmPerson, video: boolean) => {
+    onStarted();
+    void startCall({ id: person.id, name: person.name, role: person.role }, video);
+  };
+  return (
+    <>
+      <Text style={styles.strong}>Call in the app</Text>
+      {people.map((person) => (
+        <Card key={person.id}>
+          <View style={styles.rowBetween}>
+            <View style={{ flexShrink: 1 }}>
+              <Text style={styles.strong}>{person.name}</Text>
+              {person.context ? <Text style={styles.hint}>{person.context}</Text> : null}
+            </View>
+            <OnlineDot online={person.online} />
+          </View>
+          <Button title={`Call ${person.name.split(' ')[0]}`} disabled={phase !== 'idle'} onPress={() => begin(person, false)} />
+          <Button title="Video call" variant="secondary" disabled={phase !== 'idle'} onPress={() => begin(person, true)} />
+        </Card>
+      ))}
+    </>
+  );
+}
 
 export function SeniorHomeScreen({ onNavigate, onSignOut }: { onNavigate?: (screen: string) => void; onSignOut?: () => void }) {
   const { data, call, refresh, activeSeniorId } = useMobile();
   const [tile, setTile] = useState<Tile>(null);
+  const [voiceOrder, setVoiceOrder] = useState(false);
   const [note, setNote] = useState('');
   const [amount, setAmount] = useState('');
   const [sos, setSos] = useState<{ id: string; riderName?: string; etaMinutes?: number; reason?: string } | null>(null);
@@ -128,7 +166,7 @@ export function SeniorHomeScreen({ onNavigate, onSignOut }: { onNavigate?: (scre
     <Screen title={`Hello, ${senior.name.split(' ')[0]}`} subtitle="What can we help you with today?">
       <Text style={styles.greeting}>Tap a big button to get started.</Text>
       <View style={styles.tileGrid}>
-        <Tile color={colors.blue} icon="shopping-cart" title="Errand or food" hint="Speak or photograph a list" onPress={() => setTile('errand')} />
+        <Tile color={colors.blue} icon="shopping-cart" title="Errand or food" hint="Speak or photograph a list" onPress={() => setVoiceOrder(true)} />
         <Tile color={colors.caregiver} icon="receipt" title="Pay a bill" hint="Photograph your bill" onPress={() => setTile('bill')} />
         <Tile color={colors.senior} icon="call" title="Call my people" hint="Family and caregivers" onPress={() => setTile('call')} />
         <Tile color={colors.red} icon="warning" title="Emergency SOS" hint="Alerts your caregiver" onPress={() => void triggerSos('Emergency SOS')} />
@@ -164,6 +202,8 @@ export function SeniorHomeScreen({ onNavigate, onSignOut }: { onNavigate?: (scre
       {onNavigate ? <MenuRow icon="monitor" label="My wellbeing" hint="Sensors, check-ins and alerts" onPress={() => onNavigate('wellbeing')} /> : null}
       {onSignOut ? <MenuRow icon="logout" label="Sign out" hint="Return to the sign-in screen" tone="red" onPress={onSignOut} /> : null}
 
+      <VoiceOrderModal visible={voiceOrder} seniorId={senior.id} onClose={() => setVoiceOrder(false)} onClassic={() => { setVoiceOrder(false); setTile('errand'); }} />
+
       <Modal visible={tile !== null} animationType="fade" transparent onRequestClose={() => setTile(null)}>
         <View style={styles.backdrop}>
           <View style={styles.modal}>
@@ -176,7 +216,7 @@ export function SeniorHomeScreen({ onNavigate, onSignOut }: { onNavigate?: (scre
                 <Text style={styles.modalTitle}>Request errand or food</Text>
                 <Text style={styles.hint}>Voice and photo requests are not connected yet. Type what you need.</Text>
                 <Field label="Or type what you need" value={note} onChange={setNote} multiline placeholder="Milk, eggs, bread and medicine" />
-                <SendToPicker seniorId={senior.id} value={sendTo} onChange={setSendTo} />
+                <SendToPicker seniorId={senior.id} value={sendTo} onChange={setSendTo} direct />
                 <Button title="Send request" onPress={() => void createRequest('grocery', 'Grocery & pharmacy errand')} />
               </>
             )}
@@ -194,6 +234,8 @@ export function SeniorHomeScreen({ onNavigate, onSignOut }: { onNavigate?: (scre
             {tile === 'call' && (
               <>
                 <Text style={styles.modalTitle}>Call family & caregivers</Text>
+                <CareTeamCalls onStarted={() => setTile(null)} />
+                {senior.emergencyContacts.length > 0 ? <Text style={styles.strong}>Call by phone</Text> : null}
                 {senior.emergencyContacts.map((contact) => (
                   <Card key={contact.id}>
                     <View style={styles.rowBetween}>
@@ -226,12 +268,15 @@ function Tile({ color, icon, title, hint, onPress }: {
   hint: string;
   onPress: () => void;
 }) {
+  // The SOS tile always uses the deep emergency red, so white text stays readable in every look.
+  const fill = color === colors.red ? colors.sos : color;
+  const ink = color === colors.red ? '#FFFFFF' : inkOn(fill);
   return (
-    <TouchableOpacity style={[styles.tile, { backgroundColor: color }]} onPress={onPress}>
-      <MaterialIcons name={icon} size={30} color="#fff" />
+    <TouchableOpacity style={[styles.tile, { backgroundColor: fill }]} onPress={onPress}>
+      <MaterialIcons name={icon} size={30} color={ink} />
       <View>
-        <Text style={styles.tileTitle} numberOfLines={1}>{title}</Text>
-        <Text style={styles.tileHint} numberOfLines={1}>{hint}</Text>
+        <Text style={[styles.tileTitle, { color: ink }]} numberOfLines={1}>{title}</Text>
+        <Text style={[styles.tileHint, { color: ink }]} numberOfLines={1}>{hint}</Text>
       </View>
     </TouchableOpacity>
   );
@@ -348,15 +393,15 @@ export function SeniorSosScreen() {
 const styles = themed(() => StyleSheet.create({
   greeting: { fontSize: 18, color: colors.body, marginBottom: 16 },
   tileGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  tile: { width: '48%', height: 110, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, justifyContent: 'space-between' },
+  tile: { width: '48%', height: 110, borderRadius: rd(16), paddingHorizontal: 14, paddingVertical: 12, justifyContent: 'space-between' },
   tileTitle: { color: '#fff', fontSize: 17, fontWeight: '800', lineHeight: 21 },
   tileHint: { color: '#ffffff', fontSize: 13, marginTop: 1 },
   backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'center', padding: 18 },
-  modal: { backgroundColor: colors.card, borderRadius: 16, padding: 18, maxHeight: '85%' },
+  modal: { backgroundColor: colors.card, borderRadius: rd(16), padding: 18, maxHeight: '85%' },
   close: { alignSelf: 'flex-end' },
   modalTitle: { fontSize: 22, fontWeight: '800', color: colors.text, marginBottom: 12 },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 12 },
-  reasonChip: { paddingVertical: 11, paddingHorizontal: 14, minHeight: 44, justifyContent: 'center', borderRadius: 999, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border },
+  reasonChip: { paddingVertical: 11, paddingHorizontal: 14, minHeight: 44, justifyContent: 'center', borderRadius: rd(999), backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border },
   reasonChipActive: { borderColor: colors.red, backgroundColor: colors.redSoft },
   reasonChipText: { color: colors.red, fontWeight: '800' },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },

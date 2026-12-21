@@ -6,7 +6,7 @@ import type { Contact, Senior } from '@eldercare/shared';
 import { apiCall } from '../../api/client';
 import { useMobile } from '../../state/AppProvider';
 import { Button, Card, Field } from '../../components/ui';
-import { colors } from '../../styles';
+import { colors, rd } from '../../styles';
 
 const PHONE = /^\+?[0-9 ()\-]{7,20}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -255,7 +255,7 @@ export function InviteModal({
 
 const styles = themed(() => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxHeight: '92%', padding: 20, gap: 10 },
+  sheet: { backgroundColor: colors.card, borderTopLeftRadius: rd(22), borderTopRightRadius: rd(22), maxHeight: '92%', padding: 20, gap: 10 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: 20, fontWeight: '800', color: colors.text, flex: 1 },
   body: { gap: 12, paddingBottom: 24 },
@@ -264,6 +264,6 @@ const styles = themed(() => StyleSheet.create({
   strong: { fontSize: 15, fontWeight: '700', color: colors.text },
   hint: { color: colors.muted, fontSize: 13, lineHeight: 18 },
   error: { color: colors.red, fontSize: 13, lineHeight: 19 },
-  codeBox: { backgroundColor: colors.blueSoft, borderRadius: 16, paddingVertical: 22, alignItems: 'center' },
+  codeBox: { backgroundColor: colors.blueSoft, borderRadius: rd(16), paddingVertical: 22, alignItems: 'center' },
   code: { fontSize: 34, fontWeight: '800', letterSpacing: 6, color: colors.text },
 }));

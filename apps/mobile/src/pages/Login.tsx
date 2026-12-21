@@ -1,15 +1,15 @@
 import { themed } from '../theme';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { isDark } from '../theme';
 import { ThemeToggle } from '../components/ThemeToggle';
-import { apiRequest } from '../api/client';
+import { StyleButton } from '../components/StyleButton';
 import { useMobile } from '../state/AppProvider';
 import { Button, Field } from '../components/ui';
 import { Logo } from '../components/Logo';
-import { colors } from '../styles';
+import { colors, rd } from '../styles';
 import { RegisterScreen } from './Register';
 import { TEST_ACCOUNTS, type TestAccount } from './testAccounts';
 
@@ -22,16 +22,6 @@ export function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [registering, setRegistering] = useState(false);
-  const [serviceStatus, setServiceStatus] = useState('Checking services…');
-
-  useEffect(() => {
-    void apiRequest<{ payments: string; calls: string }>('GET', '/system/status').then((status) => {
-      if (!status) return setServiceStatus('Cannot reach the server right now');
-      const payments = status.payments === 'simulated' ? 'Payments simulated' : `Stripe ${status.payments}`;
-      const calls = status.calls === 'live' ? 'Emergency calls live' : 'Emergency calls simulated';
-      setServiceStatus(`${payments} · ${calls}`);
-    });
-  }, []);
 
   if (registering) {
     return <RegisterScreen onDone={() => setRegistering(false)} />;
@@ -69,7 +59,7 @@ export function Login() {
           <Text style={styles.brand}>ElderCare</Text>
           <Text style={styles.caption}>Care that stays close</Text>
         </View>
-        <View style={{ marginLeft: 'auto' }}><ThemeToggle /></View>
+        <View style={{ marginLeft: 'auto', flexDirection: 'row', gap: 8 }}><StyleButton /><ThemeToggle /></View>
       </View>
 
       <Text style={styles.title}>Sign in</Text>
@@ -86,7 +76,7 @@ export function Login() {
         accessibilityState={{ checked: remember }}
       >
         <View style={[styles.tick, remember && styles.tickOn]}>
-          {remember ? <MaterialIcons name="check" size={14} color="#fff" /> : null}
+          {remember ? <MaterialIcons name="check" size={14} color={colors.onBlue} /> : null}
         </View>
         <Text style={styles.switchText}>Keep me signed in on this phone</Text>
       </TouchableOpacity>
@@ -116,7 +106,6 @@ export function Login() {
           </View>
         </View>
       )}
-      <Text style={styles.foot}>{serviceStatus}</Text>
     </ScrollView>
   );
 }
@@ -125,14 +114,14 @@ const styles = themed(() => StyleSheet.create({
   bg: { flex: 1, backgroundColor: colors.bg },
   container: { padding: 20, paddingTop: 54, paddingBottom: 40, gap: 12 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 22 },
-  mark: { width: 44, height: 44, borderRadius: 13, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' },
-  markText: { color: '#fff', fontWeight: '800', fontSize: 16 },
+  mark: { width: 44, height: 44, borderRadius: rd(13), backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' },
+  markText: { color: colors.onBlue, fontWeight: '800', fontSize: 16 },
   brand: { fontSize: 20, fontWeight: '800', color: colors.text },
   caption: { fontSize: 14, color: colors.muted },
   title: { fontSize: 28, fontWeight: '800', color: colors.text },
   subtitle: { fontSize: 14, color: colors.muted, marginBottom: 4 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  tick: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  tick: { width: 20, height: 20, borderRadius: rd(6), borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   tickOn: { backgroundColor: colors.blue, borderColor: colors.blue },
   switchText: { color: colors.muted, fontSize: 13 },
   error: { color: colors.red, fontSize: 13, lineHeight: 19 },
@@ -141,7 +130,6 @@ const styles = themed(() => StyleSheet.create({
   testBox: { marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: colors.border, gap: 8 },
   testTitle: { color: colors.muted, fontSize: 13 },
   testGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  testBtn: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.blue, backgroundColor: colors.card },
+  testBtn: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: rd(10), borderWidth: 1, borderColor: colors.blue, backgroundColor: colors.card },
   testText: { color: colors.blue, fontWeight: '700', fontSize: 13 },
-  foot: { textAlign: 'center', color: colors.muted, fontSize: 14, marginTop: 18 },
 }));

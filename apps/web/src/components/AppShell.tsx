@@ -1,12 +1,12 @@
 import { Logo } from './Logo';
 import { ProfileButton } from './ProfilePhoto';
 import { ThemeToggle } from './ThemeToggle';
+import { DesignButton, DesignPickerHost } from './DesignPicker';
 import type { ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { Bell, CircleHelp, LogOut, Radio, ShieldAlert } from 'lucide-react';
+import { Bell, LogOut, Radio, ShieldAlert } from 'lucide-react';
 import { useApp } from '../state/AppProvider';
 
-import { SystemStatus } from './SystemStatus';
 
 export interface NavItem {
   to: string;
@@ -32,6 +32,7 @@ export function AppShell({
   const { session, logout, online, problem, clearProblem } = useApp();
   const navigate = useNavigate();
 
+
   const handleLogout = () => {
     logout();
     // A full reload drops the console's styles, so they cannot leak into the other portals.
@@ -40,6 +41,7 @@ export function AppShell({
 
   return (
     <div className="shell">
+      <DesignPickerHost autoOpen />
       <aside className="sidebar">
         <div className="brand">
           <Logo size={34} tone="light" />
@@ -61,6 +63,7 @@ export function AppShell({
             <span className={online ? 'status-dot online' : 'status-dot'} />
             {online ? 'API connected' : 'API offline'}
           </div>
+          <DesignButton />
           <ThemeToggle />
           <button className="nav-link muted" onClick={handleLogout} type="button">
             <LogOut size={18} /> <span>Sign out</span>
@@ -102,7 +105,6 @@ export function AppShell({
         </main>
         <footer className="footnote">
           <span><Radio size={13} /> Live care coordination</span>
-          <span><CircleHelp size={13} /> <SystemStatus /></span>
         </footer>
       </div>
     </div>

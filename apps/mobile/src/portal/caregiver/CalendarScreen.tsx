@@ -213,8 +213,8 @@ export function CalendarScreen() {
                   >
                     <Text style={[styles.cellText, !cell.inMonth && styles.cellDim, isSel && styles.cellTextSel]}>{cell.day}</Text>
                     <View style={styles.dots}>
-                      {upcoming > 0 && <View style={[styles.dot, { backgroundColor: isSel ? '#fff' : colors.blue }]} />}
-                      {completed > 0 && <View style={[styles.dot, { backgroundColor: isSel ? '#fff' : colors.green }]} />}
+                      {upcoming > 0 && <View style={[styles.dot, { backgroundColor: isSel ? colors.onBlue : colors.blue }]} />}
+                      {completed > 0 && <View style={[styles.dot, { backgroundColor: isSel ? colors.onBlue : colors.green }]} />}
                       {items.length > 1 && <Text style={[styles.count, isSel && styles.cellTextSel]}>{items.length}</Text>}
                     </View>
                   </TouchableOpacity>
@@ -295,7 +295,7 @@ const styles = themed(() => StyleSheet.create({
   cellSelected: { backgroundColor: colors.blue },
   cellText: { fontSize: 15, fontWeight: '600', color: colors.text },
   cellDim: { color: colors.inactive, fontWeight: '400' },
-  cellTextSel: { color: '#fff' },
+  cellTextSel: { color: colors.onBlue },
   dots: { flexDirection: 'row', alignItems: 'center', gap: 2, height: 8 },
   dot: { width: 6, height: 6, borderRadius: 3 },
   count: { fontSize: 9, fontWeight: '700', color: colors.muted },

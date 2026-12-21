@@ -1,5 +1,7 @@
 import { themed } from '../../theme';
 import { useState } from 'react';
+import * as ImagePicker from 'expo-image-picker';
+import { apiCall } from '../../api/client';
 import { Alert, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import type { ConciergeRequest } from '@eldercare/shared';
@@ -8,10 +10,11 @@ import { TileMap } from '../../components/TileMap';
 import { SlideToConfirm } from '../../components/SlideToConfirm';
 import { useMobile, useRiderId } from '../../state/AppProvider';
 import { Avatar, Badge, Button, Card, EmptyState, Field, Screen, SectionTitle, StatRow, StickyActionBar } from '../../components/ui';
-import { colors } from '../../styles';
+import { colors, rd } from '../../styles';
 import { distanceKm, openDirections, useLatestFix } from '../../state/location';
 import { Reach } from './Reach';
 import { MessageButton } from '../../components/MessageButton';
+import { CallButton } from '../../components/CallButton';
 
 
 
@@ -56,6 +59,9 @@ export function RiderJobsScreen() {
   const [selected, setSelected] = useState<string | null>(null);
   const [pin, setPin] = useState('');
   const [receipt, setReceipt] = useState('');
+  const [vendor, setVendor] = useState('');
+  const [scanning, setScanning] = useState(false);
+  const [scanNote, setScanNote] = useState('');
   const [changing, setChanging] = useState(false);
   const [newTotal, setNewTotal] = useState('');
   const [why, setWhy] = useState('');
@@ -72,11 +78,37 @@ export function RiderJobsScreen() {
   const uploadReceipt = (item: ConciergeRequest) => {
     const amount = Number(receipt);
     if (!Number.isFinite(amount) || amount <= 0) return;
-    void call('POST', `/concierge/requests/${item.id}/ocr`, { amount, vendor: 'Store receipt' }, (draft) => {
+    void call('POST', `/concierge/requests/${item.id}/ocr`, { amount, vendor: vendor || 'Store receipt' }, (draft) => {
       const found = draft.requests.find((entry) => entry.id === item.id);
       if (found) { found.receiptTotal = amount; found.status = 'RECEIPT_PENDING_VERIFY'; }
     });
     setReceipt('');
+    setVendor('');
+    setScanNote('');
+  };
+
+  /** Photographs the receipt, reads the total and store, and fills the form. The rider still checks it and taps save. */
+  const scanReceipt = async (item: ConciergeRequest, source: 'camera' | 'library') => {
+    const permission = source === 'camera' ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) { setScanNote('Allow camera or photo access to read a receipt, or enter the total by hand.'); return; }
+    const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], base64: true, quality: 0.6 };
+    const picked = source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+    const asset = picked.canceled ? null : picked.assets[0];
+    if (!asset?.base64) return;
+    setScanning(true);
+    setScanNote('Reading the receipt…');
+    const result = await apiCall<{ reading: { vendor: string | null; total: number | null } }>(
+      'POST', `/concierge/requests/${item.id}/receipt-scan`, { imageBase64: asset.base64, mediaType: asset.mimeType ?? 'image/jpeg' },
+    );
+    const reading = result.data?.reading;
+    if (result.error || !reading) setScanNote(result.error ?? 'Could not read that photo. Enter the total by hand.');
+    else if (reading.total === null) setScanNote('The total was not clear in that photo. Retake it, or enter the total by hand.');
+    else {
+      setReceipt(reading.total.toFixed(2));
+      setVendor(reading.vendor ?? '');
+      setScanNote(`Read $${reading.total.toFixed(2)}${reading.vendor ? ` from ${reading.vendor}` : ''}. Check it against the receipt, then save.`);
+    }
+    setScanning(false);
   };
 
   const sendChange = (item: ConciergeRequest) => {
@@ -179,9 +211,13 @@ export function RiderJobsScreen() {
                 </View>
                 <View style={[styles.row, styles.modalGap]}>
                   <MessageButton role="caregiver" seniorId={request.seniorId} onOpened={() => setSelected(null)} />
+                  <CallButton role="caregiver" seniorId={request.seniorId} />
                 </View>
                 {request.status === 'FULFILLMENT_IN_PROGRESS' && request.priceChange?.status !== 'pending' ? (
                   <>
+                    <Button title={scanning ? 'Reading…' : 'Photograph receipt'} variant="secondary" disabled={scanning} onPress={() => void scanReceipt(request, 'camera')} />
+                    <Button title="Choose a photo" variant="secondary" disabled={scanning} onPress={() => void scanReceipt(request, 'library')} />
+                    {scanNote ? <Text style={{ fontSize: 14, color: colors.muted }} accessibilityLiveRegion="polite">{scanNote}</Text> : null}
                     <Field label={(KIND[request.type] ?? KIND.errand).receipt} value={receipt} onChange={setReceipt} numeric placeholder="0.00" />
                     <Button title={(KIND[request.type] ?? KIND.errand).save} onPress={() => uploadReceipt(request)} />
                   </>
@@ -376,21 +412,21 @@ const styles = themed(() => StyleSheet.create({
   strong: { fontSize: 16, fontWeight: '800', color: colors.text },
   hint: { fontSize: 13, color: colors.muted, marginTop: 4 },
   backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'center', padding: 18 },
-  modal: { backgroundColor: colors.card, borderRadius: 16, padding: 18, maxHeight: '85%' },
+  modal: { backgroundColor: colors.card, borderRadius: rd(16), padding: 18, maxHeight: '85%' },
   close: { alignSelf: 'flex-end' },
   modalTitle: { fontSize: 18, fontWeight: '800', color: colors.text, marginBottom: 12 },
   modalBody: { paddingBottom: 12, gap: 4 },
   modalGap: { marginTop: 12, marginBottom: 4 },
   timelineRow: { borderLeftWidth: 2, borderLeftColor: colors.blue, paddingLeft: 10, marginBottom: 12 },
   mapEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24 },
-  map: { height: 300, borderRadius: 14, backgroundColor: colors.neutralSoft, marginBottom: 12, position: 'relative', overflow: 'hidden' },
+  map: { height: 300, borderRadius: rd(14), backgroundColor: colors.neutralSoft, marginBottom: 12, position: 'relative', overflow: 'hidden' },
   pin: { width: 42, height: 42, borderRadius: 21, position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   myPin: { backgroundColor: colors.blue, left: '48%', top: '45%' },
   destPin: { backgroundColor: colors.red, left: '72%', top: '26%' },
   pinText: { color: '#fff', fontSize: 14, fontWeight: '800' },
-  pinLabel: { position: 'absolute', fontSize: 14, color: colors.text, backgroundColor: colors.card, paddingVertical: 3, paddingHorizontal: 6, borderRadius: 6 },
+  pinLabel: { position: 'absolute', fontSize: 14, color: colors.text, backgroundColor: colors.card, paddingVertical: 3, paddingHorizontal: 6, borderRadius: rd(6) },
   myPinLabel: { left: '40%', top: '63%' },
   destPinLabel: { left: '64%', top: '44%' },
-  mapLegend: { position: 'absolute', left: 12, bottom: 12, backgroundColor: colors.card, borderRadius: 8, padding: 8 },
+  mapLegend: { position: 'absolute', left: 12, bottom: 12, backgroundColor: colors.card, borderRadius: rd(8), padding: 8 },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
 }));

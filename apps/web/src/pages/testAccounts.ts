@@ -23,12 +23,7 @@ export const ALL_TEST_ACCOUNTS: TestAccount[] = [
   { label: 'Medical rider 2', email: 'rider2@eldercare.test', password: 'Rider2-2026!' },
 ];
 
-/** The roles in use: administrator, caregiver, senior and rider. */
+/** The web app is for administrators only. */
 export const TEST_ACCOUNTS: TestAccount[] = [
   { label: 'Admin', email: 'admin@eldercare.test', password: 'Admin-2026!' },
-  { label: 'Caregiver (Daniel)', email: 'primary@eldercare.test', password: 'Primary-2026!' },
-  { label: 'Senior (Margaret)', email: 'senior@eldercare.test', password: 'Senior-2026!' },
-  { label: 'Rider', email: 'rider@eldercare.test', password: 'Rider-2026!' },
-  { label: 'Caregiver (Harold)', email: 'primary2@eldercare.test', password: 'Primary2-2026!' },
-  { label: 'Senior (Harold)', email: 'senior2@eldercare.test', password: 'Senior2-2026!' },
 ];

@@ -3,7 +3,7 @@ import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { MaterialIcons } from '@expo/vector-icons';
 import type { Senior } from '@eldercare/shared';
 import { showOnMap } from '../../components/PlaceMap';
-import { colors } from '../../styles';
+import { colors, rd } from '../../styles';
 
 /** Directions to the senior's door, and a call to their main contact, for whoever is on the job. */
 export function Reach({ senior }: { senior?: Senior }) {
@@ -34,6 +34,6 @@ export function Reach({ senior }: { senior?: Senior }) {
 
 const styles = themed(() => StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  btn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
+  btn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: rd(12), borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
   text: { fontSize: 15, fontWeight: '700', color: colors.blue },
 }));

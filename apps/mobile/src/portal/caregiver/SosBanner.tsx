@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useMobile } from '../../state/AppProvider';
 import { RiderPickerModal } from './RiderPickerModal';
 import { SosRiderLine } from '../shared/RiderUpdate';
-import { colors } from '../../styles';
+import { colors, rd } from '../../styles';
 
 const OPEN_STATES = ['ACTIVE_SOS_TRIGGERED', 'PASSIVE_DRIFT_WARNING', 'ESCALATED_SOS_ALARM', 'FIELD_CHECK_IN_PROGRESS'];
 
@@ -72,13 +72,13 @@ export function SosBanner() {
 }
 
 const styles = themed(() => StyleSheet.create({
-  wrap: { backgroundColor: colors.red },
+  wrap: { backgroundColor: colors.sos },
   item: { paddingHorizontal: 16, paddingVertical: 12, gap: 6 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { color: '#fff', fontSize: 17, fontWeight: '800', flex: 1 },
   detail: { color: '#fff', fontSize: 14 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
-  btn: { minHeight: 44, paddingHorizontal: 14, borderRadius: 10, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  btn: { minHeight: 44, paddingHorizontal: 14, borderRadius: rd(10), backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   btnText: { color: colors.red, fontWeight: '800', fontSize: 14 },
   safe: { backgroundColor: '#0f5a3f' },
 }));

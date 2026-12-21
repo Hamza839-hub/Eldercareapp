@@ -30,11 +30,13 @@ interface DmContextValue extends Threads {
   chatNonce: number;
   /** Subscribe to raw realtime events (typing, message, read, presence). Returns an unsubscribe. */
   subscribe: (listener: Listener) => () => void;
+  /** Sends an event on the realtime socket. The optional ack gets the server's reply. Returns false when the socket is not connected. */
+  emit: (event: string, payload: unknown, ack?: (result: any) => void) => boolean;
 }
 
 const DmContext = createContext<DmContextValue | null>(null);
 
-const EVENTS = ['dm:request', 'dm:accepted', 'dm:message', 'dm:typing', 'dm:read', 'dm:presence', 'dm:threads'];
+const EVENTS = ['dm:request', 'dm:accepted', 'dm:message', 'dm:typing', 'dm:read', 'dm:presence', 'dm:threads', 'call:incoming', 'call:accepted', 'call:ended', 'call:signal', 'order:offer', 'order:offer-ended', 'order:update'];
 
 /** Connects the /dm socket while signed in, keeps the chat lists fresh and registers for push notifications. */
 export function DmProvider({ children }: { children: ReactNode }) {
@@ -44,6 +46,14 @@ export function DmProvider({ children }: { children: ReactNode }) {
   const [activeConnectionId, setActive] = useState<string | null>(null);
   const [chatNonce, setNonce] = useState(0);
   const listeners = useRef(new Set<Listener>());
+  const socketRef = useRef<Socket | null>(null);
+  const emit = useCallback((event: string, payload: unknown, ack?: (result: any) => void) => {
+    const socket = socketRef.current;
+    if (!socket?.connected) return false;
+    if (ack) socket.emit(event, payload, ack);
+    else socket.emit(event, payload);
+    return true;
+  }, []);
 
   const refreshThreads = useCallback(async () => {
     const result = await apiRequest<Threads>('GET', '/dm/threads');
@@ -74,10 +84,11 @@ export function DmProvider({ children }: { children: ReactNode }) {
     let socket: Socket | null = null;
     try {
       socket = io(`${API_BASE}/dm`, { path: '/socket.io', auth: { token: getAuthToken() }, transports: ['websocket'], reconnection: true });
+      socketRef.current = socket;
       for (const name of EVENTS) {
         socket.on(name, (payload: unknown) => {
           listeners.current.forEach((listener) => listener(name, payload));
-          if (name !== 'dm:typing' && name !== 'dm:presence') void refreshThreads();
+          if (name !== 'dm:typing' && name !== 'dm:presence' && !name.startsWith('call:') && !name.startsWith('order:')) void refreshThreads();
         });
       }
       socket.on('connect', () => void refreshThreads());
@@ -89,6 +100,7 @@ export function DmProvider({ children }: { children: ReactNode }) {
       clearInterval(timer);
       socket?.removeAllListeners();
       socket?.disconnect();
+      socketRef.current = null;
     };
   }, [userId, refreshThreads]);
 
@@ -148,8 +160,9 @@ export function DmProvider({ children }: { children: ReactNode }) {
       closeChat,
       chatNonce,
       subscribe,
+      emit,
     }),
-    [threads, refreshThreads, activeConnectionId, openChat, closeChat, chatNonce, subscribe],
+    [threads, refreshThreads, activeConnectionId, openChat, closeChat, chatNonce, subscribe, emit],
   );
   return <DmContext.Provider value={value}>{children}</DmContext.Provider>;
 }

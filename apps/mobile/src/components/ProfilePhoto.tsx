@@ -7,6 +7,7 @@ import { colors, radius, spacing } from '../styles';
 import { themed } from '../theme';
 import { useMobile } from '../state/AppProvider';
 import { Avatar, Button } from './ui';
+import { openDesignPicker } from '../lib/designPicker';
 
 const SIZE = 320;
 
@@ -44,7 +45,7 @@ export function ProfileButton({ size = 36 }: { size?: number }) {
     <>
       <TouchableOpacity activeOpacity={0.7} onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="Change profile picture" style={styles.btn}>
         <Avatar initials={initialsOf(user.name)} photo={user.photo} size={size} color={colors.blue} />
-        <View style={styles.cam}><MaterialIcons name="photo-camera" size={11} color="#fff" /></View>
+        <View style={styles.cam}><MaterialIcons name="photo-camera" size={11} color={colors.onBlue} /></View>
       </TouchableOpacity>
       <ProfilePhotoModal visible={open} onClose={() => setOpen(false)} />
     </>
@@ -91,6 +92,7 @@ export function ProfilePhotoModal({ visible, onClose }: { visible: boolean; onCl
               {user.photo ? <Button title="Remove picture" variant="ghost" onPress={() => run(() => setPhoto(null))} /> : null}
             </View>
           )}
+          <Button title="Change look" variant="secondary" onPress={() => { onClose(); setTimeout(openDesignPicker, 250); }} />
           <Button title="Done" variant="secondary" onPress={onClose} />
         </View>
       </View>

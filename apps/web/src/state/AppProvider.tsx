@@ -23,7 +23,7 @@ import {
   type CircleSummary,
 } from '../api/client';
 
-/** The signed-in person. Admins use the operations console; everyone else uses the care-circle portal. */
+/** The signed-in person. The web app is the administrators' operations console. */
 export interface Session {
   id: string;
   name: string;
@@ -65,13 +65,13 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-/** Admins land in the operations console; everyone else lands in the care-circle portal. */
-export function homePath(session?: Pick<Session, 'role'>): string {
-  return session?.role === 'admin' ? '/admin/people' : '/circle';
+/** Everyone who can sign in to the web app is an administrator and lands in the operations console. */
+export function homePath(_session?: Pick<Session, 'role'>): string {
+  return '/admin/people';
 }
 
-/** Accounts of these roles can use the app for now. Other roles are hidden, not deleted. */
-export const SUPPORTED_ROLES = ['payer', 'senior', 'rider', 'admin'];
+/** The web app is for administrators only. Caregivers, seniors and riders use the mobile app. */
+export const SUPPORTED_ROLES = ['admin'];
 
 function sessionFrom(user: AccountUser, circles: CircleSummary[] = []): Session {
   return { id: user.id, name: user.name, email: user.email, role: user.role, riderId: user.riderId, photo: user.photo, circles };
@@ -147,7 +147,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const acceptUser = useCallback(
     async (user: AccountUser, circles: CircleSummary[] = []) => {
       if (!SUPPORTED_ROLES.includes(user.role)) {
-        throw new Error('ElderCare is for caregivers, seniors, riders and administrators. Sign in with one of those accounts.');
+        throw new Error('The web console is for administrators. Caregivers, seniors and riders use the ElderCare mobile app.');
       }
       setSession(sessionFrom(user, circles));
       await refresh();

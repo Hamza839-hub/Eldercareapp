@@ -3,7 +3,7 @@ import type { DirectMessage, DmConnection, DmPerson, DmRole, DmThread } from '@e
 import { db, type AccountRecord } from '../db.js';
 import { HttpError, route } from '../http.js';
 import { emitToUser, isUserOnline } from '../emitter.js';
-import { onDmPresence } from '../realtime.js';
+import { onCallGate, onCallPush, onDmPresence } from '../realtime.js';
 import { registerPushToken, sendPush } from '../integrations/push.js';
 import { store } from '../store.js';
 import { requireRole } from '../auth/middleware.js';
@@ -118,6 +118,20 @@ function threadFor(connection: DmConnection, myId: string): DmThread | null {
 }
 
 /** Tells the other people on a person's accepted chats when they come online or go offline. */
+/** Anyone on the same care team may call each other; no chat request is needed first. */
+onCallGate((callerId, calleeId) => {
+  const caller = accountById(callerId);
+  const callee = accountById(calleeId);
+  if (!caller || !callee || caller.disabled || callee.disabled || !dmRoleOf(caller) || !dmRoleOf(callee)) return null;
+  if (!teamMates(caller).has(calleeId)) return null;
+  const connection = connectionBetween(callerId, calleeId);
+  if (connection?.status === 'blocked') return null;
+  return { callerName: caller.name, callerRole: dmRoleOf(caller) ?? 'caregiver' };
+});
+onCallPush((calleeId, callerName, video, callId) => {
+  sendPush(calleeId, `${callerName} is calling`, `Open ElderCare to answer the ${video ? 'video' : 'voice'} call`, { type: 'call', callId });
+});
+
 onDmPresence((userId, online) => {
   for (const connection of db.connections) {
     if (connection.status !== 'accepted') continue;

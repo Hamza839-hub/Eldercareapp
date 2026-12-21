@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { apiCall } from '../../api/client';
 import { Card, SectionTitle } from '../../components/ui';
-import { colors } from '../../styles';
+import { colors, rd } from '../../styles';
 
 interface NearbyRider {
   id: string;
@@ -96,7 +96,7 @@ const styles = themed(() => StyleSheet.create({
     width: MAP_SIZE,
     height: MAP_SIZE,
     alignSelf: 'center',
-    borderRadius: 16,
+    borderRadius: rd(16),
     backgroundColor: colors.blueSoft,
     borderWidth: 1,
     borderColor: colors.border,
@@ -108,7 +108,7 @@ const styles = themed(() => StyleSheet.create({
     top: MAP_SIZE / 2 - 8,
     width: 16,
     height: 16,
-    borderRadius: 8,
+    borderRadius: rd(8),
     backgroundColor: colors.navy,
   },
   seniorLabel: {
@@ -123,7 +123,7 @@ const styles = themed(() => StyleSheet.create({
     position: 'absolute',
     width: 12,
     height: 12,
-    borderRadius: 6,
+    borderRadius: rd(6),
     backgroundColor: colors.green,
   },
   riderLabel: {

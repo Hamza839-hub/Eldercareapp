@@ -5,7 +5,7 @@
 /** `light` draws the figures in white, for dark backgrounds such as the admin sidebar. */
 export function Logo({ size = 38, title = 'ElderCare', tone = 'default' }: { size?: number; title?: string; tone?: 'default' | 'light' }) {
   return (
-    <svg width={size} height={(size * 64) / 74} viewBox="0 0 74 64" role="img" aria-label={title} style={{ flex: 'none' }}>
+    <svg width={size} height={(size * 64) / 74} viewBox="0 0 74 64" role="img" aria-label={title} className={tone === 'light' ? 'logo-light' : undefined} style={{ flex: 'none' }}>
       <g fill="none" stroke={tone === 'light' ? '#ffffff' : '#0a5fa0'} strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="17" cy="10" r="5.5" />
         <path d="M8 58V33c0-5.5 4-9 9-9s9 3.5 9 9v25" />

@@ -8,9 +8,10 @@ import { useDm } from '../../state/dm';
 import { Avatar, Button, Card, EmptyState, Screen } from '../../components/ui';
 import { OnlineDot, RoleTag, shortTime } from '../../components/DmBits';
 import { RequestModal } from '../../components/MessageButton';
-import { colors, radius, spacing } from '../../styles';
+import { colors, radius, spacing, rd } from '../../styles';
 import { ChatScreen } from './ChatScreen';
 import { DirectChatScreen } from './DirectChatScreen';
+import { AI_NAME, AiBadge, AiChatScreen } from './AiChatScreen';
 
 const initials = (name: string) => name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase();
 
@@ -42,12 +43,14 @@ export function MessagesScreen() {
   const { chats, requests, sent, pendingRequestCount, activeConnectionId, openChat, closeChat } = useDm();
   const [tab, setTab] = useState<'chats' | 'unread' | 'requests'>('chats');
   const [team, setTeam] = useState(false);
+  const [ai, setAi] = useState(false);
   const [picker, setPicker] = useState(false);
   const [people, setPeople] = useState<DmPerson[] | null>(null);
   const [target, setTarget] = useState<DmPerson | null>(null);
   const [error, setError] = useState('');
 
   if (activeConnectionId) return <DirectChatScreen connectionId={activeConnectionId} onBack={closeChat} />;
+  if (ai) return <AiChatScreen onBack={() => setAi(false)} />;
   if (team) {
     return (
       <View style={styles.fill}>
@@ -105,8 +108,12 @@ export function MessagesScreen() {
           {tab === 'chats' ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pinnedWrap} contentContainerStyle={styles.pinned}>
               <TouchableOpacity style={styles.pin} onPress={() => setTeam(true)} accessibilityRole="button" accessibilityLabel="Care team chat">
-                <View style={styles.pinTeam}><MaterialIcons name="groups" size={26} color="#fff" /></View>
+                <View style={styles.pinTeam}><MaterialIcons name="groups" size={26} color={colors.onBlue} /></View>
                 <Text style={styles.pinName} numberOfLines={1}>Care team</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.pin} onPress={() => setAi(true)} accessibilityRole="button" accessibilityLabel={`Chat with ${AI_NAME}, the AI assistant`}>
+                <AiBadge size={56} />
+                <Text style={styles.pinName} numberOfLines={1}>{AI_NAME}</Text>
               </TouchableOpacity>
               {chats.slice(0, 8).map((thread) => (
                 <TouchableOpacity key={thread.connectionId} style={styles.pin} onPress={() => openChat(thread.connectionId)} accessibilityRole="button" accessibilityLabel={`Chat with ${thread.other.name}`}>
@@ -128,6 +135,18 @@ export function MessagesScreen() {
                   <Text style={styles.name}>Care team</Text>
                 </View>
                 <Text style={styles.preview}>Everyone together, plus the assistant</Text>
+              </View>
+              <MaterialIcons name="chevron-right" size={22} color={colors.muted} />
+            </TouchableOpacity>
+            <View style={styles.divider} />
+            <TouchableOpacity style={styles.row} activeOpacity={0.7} onPress={() => setAi(true)} accessibilityRole="button" accessibilityLabel={`Open chat with ${AI_NAME}, the AI assistant`}>
+              <AiBadge />
+              <View style={styles.grow}>
+                <View style={styles.nameLine}>
+                  <Text style={styles.name}>{AI_NAME}</Text>
+                  <View style={styles.aiTag}><Text style={styles.aiTagText}>AI</Text></View>
+                </View>
+                <Text style={styles.preview} numberOfLines={1}>Ask me anything · private to you</Text>
               </View>
               <MaterialIcons name="chevron-right" size={22} color={colors.muted} />
             </TouchableOpacity>
@@ -213,7 +232,7 @@ const styles = themed(() => StyleSheet.create({
   pillOn: { backgroundColor: colors.blue, borderColor: colors.blue },
   pillAlert: { backgroundColor: colors.redSoft, borderColor: colors.redLine },
   pillText: { fontSize: 15, fontWeight: '700', color: colors.blue },
-  pillTextOn: { color: '#fff' },
+  pillTextOn: { color: colors.onBlue },
   pillTextAlert: { color: colors.red },
   section: { fontSize: 13, fontWeight: '800', color: colors.muted, textTransform: 'uppercase', marginTop: spacing.sm, marginBottom: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 64 },
@@ -224,11 +243,14 @@ const styles = themed(() => StyleSheet.create({
   previewUnread: { color: colors.text, fontWeight: '700' },
   side: { alignItems: 'flex-end', gap: 6 },
   time: { fontSize: 12, color: colors.muted },
-  count: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' },
-  countText: { color: '#fff', fontSize: 12, fontWeight: '800' },
+  count: { minWidth: 22, height: 22, borderRadius: rd(11), paddingHorizontal: 6, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' },
+  countText: { color: colors.onBlue, fontSize: 12, fontWeight: '800' },
+  divider: { height: 1, backgroundColor: colors.border, marginLeft: 72 },
+  aiTag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: rd(999), backgroundColor: colors.purpleSoft },
+  aiTagText: { fontSize: 12, fontWeight: '800', color: colors.purpleInk },
   teamIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.blueSoft, alignItems: 'center', justifyContent: 'center' },
   backdrop: { flex: 1, backgroundColor: 'rgba(16,42,67,0.5)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 8 },
+  sheet: { backgroundColor: colors.card, borderTopLeftRadius: rd(20), borderTopRightRadius: rd(20), padding: 20, gap: 8 },
   sheetList: { maxHeight: 380 },
   sheetTitle: { fontSize: 19, fontWeight: '800', color: colors.text },
   errorText: { color: colors.red, fontSize: 14 },

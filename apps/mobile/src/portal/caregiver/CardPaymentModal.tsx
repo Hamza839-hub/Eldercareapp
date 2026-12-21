@@ -1,18 +1,19 @@
 import { themed } from '../../theme';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { WebView, type WebViewNavigation } from 'react-native-webview';
 import { MaterialIcons } from '@expo/vector-icons';
 import { apiCall } from '../../api/client';
 import { Button } from '../../components/ui';
-import { colors } from '../../styles';
+import { colors, rd } from '../../styles';
 
 /**
- * Card entry for approving a concierge request.
+ * Pays for a concierge request with Stripe Checkout.
  *
- * The card number is typed into Stripe's own form, which runs inside a WebView and is
- * served from js.stripe.com. Card details never reach this app or the ElderCare server.
- * The server then reads the PaymentIntent back from Stripe before approving the request.
+ * Stripe's own payment page opens inside a WebView (in a new tab on the web build), so the card number is typed on
+ * stripe.com and never reaches this app or the ElderCare server. The app then asks the server, by the Checkout
+ * session id, whether the card was held. The server reads the session back from Stripe before it approves anything.
+ * No webhook is involved.
  */
 
 interface RequestSummary {
@@ -23,64 +24,15 @@ interface RequestSummary {
 
 type Phase =
   | { kind: 'loading' }
-  | { kind: 'card'; clientSecret: string; publishableKey: string; mode: string }
+  | { kind: 'ready'; sessionId: string; url: string; mode: string }
   | { kind: 'simulated' }
   | { kind: 'error'; message: string };
 
-const money = (value: number) => `$${value.toFixed(2)}`;
+interface Verdict { state: 'pending' | 'paid' | 'expired' | 'failed'; message?: string }
 
-/** HTML for the Stripe card form. Values are JSON-encoded so nothing is interpolated unsafely. */
-function stripePage(publishableKey: string, clientSecret: string, amountLabel: string): string {
-  return `<!doctype html>
-<html><head>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<script src="https://js.stripe.com/v3/"></script>
-<style>
-  body { font-family: -apple-system, Roboto, Arial, sans-serif; margin: 0; padding: 14px; color: #17293b; background: #fff; }
-  label { font-size: 13px; font-weight: 600; color: #35506a; display: block; margin-bottom: 8px; }
-  #card-element { border: 1px solid #d5e0ec; border-radius: 10px; padding: 14px; background: #fbfdff; }
-  #card-element.StripeElement--focus { border-color: #2b6cb0; box-shadow: 0 0 0 3px rgba(43,108,176,0.15); }
-  button { margin-top: 14px; width: 100%; padding: 14px; border: 0; border-radius: 12px; background: #2b6cb0; color: #fff; font-size: 16px; font-weight: 700; }
-  button:disabled { opacity: 0.6; }
-  #error { color: #b3261e; font-size: 13px; margin-top: 10px; min-height: 18px; }
-  .note { color: #6c7d90; font-size: 12px; margin-top: 10px; line-height: 1.4; }
-</style>
-</head><body>
-<label for="card-element">Card for ${amountLabel} hold</label>
-<div id="card-element"></div>
-<button id="pay">Place hold of ${amountLabel}</button>
-<div id="error"></div>
-<p class="note">The amount is held on the card and charged only after the receipt total is confirmed. Unused funds are released.</p>
-<script>
-  var post = function (payload) { window.ReactNativeWebView.postMessage(JSON.stringify(payload)); };
-  var stripe = Stripe(${JSON.stringify(publishableKey)});
-  var elements = stripe.elements();
-  var card = elements.create('card', { hidePostalCode: true, style: { base: { fontSize: '16px', color: colors.text } } });
-  card.mount('#card-element');
-  var button = document.getElementById('pay');
-  var errorBox = document.getElementById('error');
-  button.addEventListener('click', function () {
-    button.disabled = true;
-    errorBox.textContent = '';
-    stripe.confirmCardPayment(${JSON.stringify(clientSecret)}, { payment_method: { card: card } })
-      .then(function (result) {
-        if (result.error) {
-          errorBox.textContent = result.error.message || 'The card was not accepted.';
-          button.disabled = false;
-          post({ type: 'error', message: errorBox.textContent });
-          return;
-        }
-        post({ type: 'result', id: result.paymentIntent.id, status: result.paymentIntent.status });
-      })
-      .catch(function (error) {
-        errorBox.textContent = 'Could not reach Stripe. Check the connection and try again.';
-        button.disabled = false;
-        post({ type: 'error', message: String(error) });
-      });
-  });
-</script>
-</body></html>`;
-}
+const money = (value: number) => `$${value.toFixed(2)}`;
+const POLL_MS = 3000;
+const isReturnPage = (url: string) => url.includes('/payments/return');
 
 export function CardPaymentModal({
   request,
@@ -93,82 +45,119 @@ export function CardPaymentModal({
 }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
   const [busy, setBusy] = useState(false);
+  const [paying, setPaying] = useState(false);
   const [problem, setProblem] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const approved = useRef(false);
+  const isWeb = Platform.OS === 'web';
 
-  // Start a payment intent each time the sheet opens for a request.
+  // A new Checkout session each time the sheet opens for a request (or the caregiver starts again).
   useEffect(() => {
     if (!request) return;
     let cancelled = false;
+    approved.current = false;
     setPhase({ kind: 'loading' });
     setProblem('');
+    setPaying(false);
     (async () => {
       const config = await apiCall<{ mode: string; publishableKey: string | null }>('GET', '/payments/config');
       if (cancelled) return;
-      if (config.error || !config.data) {
-        setPhase({ kind: 'error', message: config.error ?? 'Could not reach the payment service.' });
-        return;
-      }
-      if (config.data.mode === 'simulated' || !config.data.publishableKey) {
-        setPhase({ kind: 'simulated' });
-        return;
-      }
-      const intent = await apiCall<{ clientSecret: string }>('POST', '/payments/intent', {
-        requestId: request.id,
-        amount: request.estimatedAmount,
-      });
+      if (config.error || !config.data) return setPhase({ kind: 'error', message: config.error ?? 'Could not reach the payment service.' });
+      if (config.data.mode === 'simulated') return setPhase({ kind: 'simulated' });
+      const session = await apiCall<{ sessionId?: string; url?: string; alreadyPaid?: boolean }>('POST', '/payments/checkout', { requestId: request.id });
       if (cancelled) return;
-      if (intent.error || !intent.data) {
-        setPhase({ kind: 'error', message: intent.error ?? 'Could not start the card hold.' });
-        return;
+      if (session.error || !session.data) return setPhase({ kind: 'error', message: session.error ?? 'Could not start the payment.' });
+      // The card was already held in an earlier attempt that was never confirmed: the server approved it just now.
+      if (session.data.alreadyPaid) {
+        approved.current = true;
+        return onApproved();
       }
-      setPhase({
-        kind: 'card',
-        clientSecret: intent.data.clientSecret,
-        publishableKey: config.data.publishableKey,
-        mode: config.data.mode,
-      });
+      if (!session.data.sessionId || !session.data.url) return setPhase({ kind: 'error', message: 'Could not start the payment.' });
+      setPhase({ kind: 'ready', sessionId: session.data.sessionId, url: session.data.url, mode: config.data.mode });
     })();
-    return () => {
-      cancelled = true;
-    };
-  }, [request]);
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request, attempt]);
 
-  const finishApproval = async (body: Record<string, unknown>) => {
+  /** Asks the server whether this session was paid. Returns true when the request is now approved. */
+  const check = useCallback(async (sessionId: string): Promise<boolean> => {
+    if (approved.current) return true;
+    const result = await apiCall<Verdict>('POST', '/payments/checkout/verify', { sessionId });
+    if (result.error || !result.data) {
+      setProblem(result.error ?? 'Could not check the payment.');
+      return false;
+    }
+    const verdict = result.data;
+    if (verdict.state === 'paid') {
+      approved.current = true;
+      setPaying(false);
+      onApproved();
+      return true;
+    }
+    if (verdict.state === 'expired' || verdict.state === 'failed') {
+      setPaying(false);
+      setPhase({ kind: 'error', message: verdict.message ?? 'The payment was not completed.' });
+    }
+    return false;
+  }, [onApproved]);
+
+  // Web build only: the Stripe page is in another tab, so keep asking the server until the card is held.
+  useEffect(() => {
+    if (!isWeb || !paying || phase.kind !== 'ready') return;
+    const timer = setInterval(() => void check(phase.sessionId), POLL_MS);
+    return () => clearInterval(timer);
+  }, [isWeb, paying, phase, check]);
+
+  const startPayment = () => {
+    if (phase.kind !== 'ready') return;
+    setProblem('');
+    if (isWeb) {
+      const tab = window.open(phase.url, '_blank');
+      if (!tab) return setProblem('Your browser blocked the Stripe page. Allow pop-ups for this site and try again.');
+      tab.opener = null;
+    }
+    setPaying(true);
+  };
+
+  /** The WebView reached the page Stripe redirects to. Confirm with the server, a few times if Stripe is a moment slow. */
+  const onNavigate = (event: WebViewNavigation) => {
+    if (phase.kind !== 'ready' || !isReturnPage(event.url) || busy) return;
+    const cancelled = event.url.includes('result=cancel');
+    setPaying(false);
+    if (cancelled) return setProblem('The payment was not completed. No money was taken.');
+    setBusy(true);
+    void (async () => {
+      for (let tries = 0; tries < 5; tries += 1) {
+        if (await check(phase.sessionId)) break;
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+      }
+      setBusy(false);
+    })();
+  };
+
+  const checkNow = async () => {
+    if (phase.kind !== 'ready') return;
+    setBusy(true);
+    setProblem('');
+    const paid = await check(phase.sessionId);
+    setBusy(false);
+    if (!paid) setProblem('The payment is not complete yet. Finish it on the Stripe page, then check again.');
+  };
+
+  const approveSimulated = async () => {
     if (!request) return;
     setBusy(true);
-    const result = await apiCall('POST', `/concierge/requests/${request.id}/approve`, body);
+    const result = await apiCall('POST', `/concierge/requests/${request.id}/approve`, { amount: request.estimatedAmount });
     setBusy(false);
-    if (result.error) {
-      setProblem(result.error);
-      return;
-    }
+    if (result.error) return setProblem(result.error);
     onApproved();
   };
 
-  const onMessage = (event: WebViewMessageEvent) => {
-    let message: { type?: string; id?: string; status?: string; message?: string };
-    try {
-      message = JSON.parse(event.nativeEvent.data);
-    } catch {
-      return;
-    }
-    if (message.type === 'error') {
-      setProblem(message.message ?? 'The card was not accepted.');
-      return;
-    }
-    if (message.type === 'result') {
-      if (message.status === 'requires_capture' && message.id) {
-        void finishApproval({ paymentIntentId: message.id });
-      } else {
-        setProblem(`The card hold is not complete (status: ${message.status ?? 'unknown'}). Try another card.`);
-      }
-    }
-  };
-
+  const showWebView = paying && !isWeb && phase.kind === 'ready';
   return (
     <Modal visible={request !== null} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.backdrop}>
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, showWebView && styles.sheetTall]}>
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
               <Text style={styles.title}>Approve request</Text>
@@ -179,36 +168,41 @@ export function CardPaymentModal({
             </Pressable>
           </View>
 
-          <View style={styles.amountBox}>
-            <Text style={styles.amountLabel}>Estimated hold</Text>
-            <Text style={styles.amount}>{request ? money(request.estimatedAmount) : ''}</Text>
-          </View>
+          {!showWebView && (
+            <View style={styles.amountBox}>
+              <Text style={styles.amountLabel}>Estimated hold</Text>
+              <Text style={styles.amount}>{request ? money(request.estimatedAmount) : ''}</Text>
+            </View>
+          )}
 
           {phase.kind === 'loading' && (
             <View style={styles.center}>
               <ActivityIndicator color={colors.blue} />
-              <Text style={styles.hint}>Preparing secure card form…</Text>
+              <Text style={styles.hint}>Preparing secure payment…</Text>
             </View>
           )}
 
-          {phase.kind === 'card' && (
+          {showWebView && phase.kind === 'ready' && (
+            <View style={styles.webWrap}>
+              <WebView
+                source={{ uri: phase.url }}
+                onNavigationStateChange={onNavigate}
+                javaScriptEnabled
+                domStorageEnabled
+                startInLoadingState
+                style={styles.web}
+              />
+            </View>
+          )}
+
+          {phase.kind === 'ready' && !showWebView && (
             <>
-              <View style={styles.webWrap}>
-                <WebView
-                  originWhitelist={['*']}
-                  source={{
-                    html: request ? stripePage(phase.publishableKey, phase.clientSecret, money(request.estimatedAmount)) : '',
-                    baseUrl: 'https://eldercare.app',
-                  }}
-                  onMessage={onMessage}
-                  javaScriptEnabled
-                  domStorageEnabled
-                  style={styles.web}
-                />
-              </View>
-              {phase.mode === 'test' && (
-                <Text style={styles.hint}>Test mode: use card 4242 4242 4242 4242, any future date and any CVC.</Text>
-              )}
+              <Button title={paying ? 'Reopen Stripe payment page' : `Pay ${request ? money(request.estimatedAmount) : ''} hold with Stripe`} onPress={startPayment} disabled={busy} />
+              {isWeb && paying && <Text style={styles.hint}>Waiting for your payment on the Stripe page. This sheet updates by itself once the card is held.</Text>}
+              {isWeb && paying && <Button title={busy ? 'Checking…' : 'I have paid: check now'} variant="secondary" onPress={() => void checkNow()} disabled={busy} />}
+              {busy && !isWeb && <Text style={styles.hint}>Confirming the hold with the server…</Text>}
+              <Text style={styles.hint}>The amount is held on the card and charged only after the receipt total is confirmed. Unused funds are released.</Text>
+              {phase.mode === 'test' && <Text style={styles.hint}>Test mode: use card 4242 4242 4242 4242, any future date and any CVC.</Text>}
             </>
           )}
 
@@ -217,17 +211,17 @@ export function CardPaymentModal({
               <Text style={styles.hint}>
                 Card payments are not connected on this server, so this approval is simulated. Add Stripe keys to take real holds.
               </Text>
-              <Button
-                title={busy ? 'Approving…' : 'Approve (simulated)'}
-                onPress={() => void finishApproval({ amount: request?.estimatedAmount ?? 0 })}
-                disabled={busy}
-              />
+              <Button title={busy ? 'Approving…' : 'Approve (simulated)'} onPress={() => void approveSimulated()} disabled={busy} />
             </>
           )}
 
-          {phase.kind === 'error' && <Text style={styles.error}>{phase.message}</Text>}
-          {problem ? <Text style={styles.error}>{problem}</Text> : null}
-          {busy && phase.kind === 'card' ? <Text style={styles.hint}>Confirming the hold with the server…</Text> : null}
+          {phase.kind === 'error' && (
+            <>
+              <Text style={styles.error} accessibilityRole="alert">{phase.message}</Text>
+              <Button title="Try again" variant="secondary" onPress={() => setAttempt((n) => n + 1)} />
+            </>
+          )}
+          {problem && phase.kind !== 'error' ? <Text style={styles.error} accessibilityRole="alert">{problem}</Text> : null}
 
           <Button title="Close" variant="ghost" onPress={onClose} />
         </View>
@@ -238,15 +232,16 @@ export function CardPaymentModal({
 
 const styles = themed(() => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 20, gap: 12 },
+  sheet: { backgroundColor: colors.card, borderTopLeftRadius: rd(22), borderTopRightRadius: rd(22), padding: 20, gap: 12 },
+  sheetTall: { height: '92%' },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   title: { fontSize: 20, fontWeight: '800', color: colors.text },
   subtitle: { fontSize: 14, color: colors.muted, marginTop: 2 },
-  amountBox: { backgroundColor: colors.blueSoft, borderRadius: 14, padding: 14 },
+  amountBox: { backgroundColor: colors.blueSoft, borderRadius: rd(14), padding: 14 },
   amountLabel: { fontSize: 12, color: colors.muted, fontWeight: '600' },
   amount: { fontSize: 28, fontWeight: '800', color: colors.text, marginTop: 2 },
   center: { alignItems: 'center', paddingVertical: 28, gap: 10 },
-  webWrap: { height: 230, borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: colors.border },
+  webWrap: { flex: 1, borderRadius: rd(12), overflow: 'hidden', borderWidth: 1, borderColor: colors.border },
   web: { flex: 1, backgroundColor: colors.card },
   hint: { color: colors.muted, fontSize: 13, lineHeight: 19 },
   error: { color: colors.red, fontSize: 13, lineHeight: 19 },

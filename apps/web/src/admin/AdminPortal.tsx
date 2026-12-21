@@ -264,7 +264,7 @@ function Dispatch() {
   const cancellable = (item: ConciergeRequest) => item.status !== 'CLOSED_COMPLETED' && item.status !== 'CANCELED_REFUNDED';
 
   return (
-    <div className="grid grid-2">
+    <div className="grid grid-2" style={{ alignItems: 'start' }}>
       <Card title="Live rider radar" subtitle="Riders and seniors sharing their location now" padded={false}>
         <RiderMap />
       </Card>

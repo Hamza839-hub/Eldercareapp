@@ -2,7 +2,7 @@ import { themed } from '../theme';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Image, Linking, PanResponder, StyleSheet, Text, TouchableOpacity, View, type StyleProp, type ViewStyle } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors } from '../styles';
+import { colors, rd } from '../styles';
 
 export type MapPin = { id: string; lat: number; lng: number; label: string; color: string };
 export type RouteInfo = { km: number; minutes: number; road: boolean };
@@ -176,7 +176,7 @@ export function TileMap({
           <View
             key={`seg-${key}`}
             pointerEvents="none"
-            style={{ position: 'absolute', height: 5, width: length + 1, borderRadius: 3, backgroundColor: road ? '#2563EB' : 'rgba(37,99,235,0.7)', left: (from.x + to.x) / 2 - (length + 1) / 2, top: (from.y + to.y) / 2 - 2.5, transform: [{ rotate: `${angle}rad` }] }}
+            style={{ position: 'absolute', height: 5, width: length + 1, borderRadius: rd(3), backgroundColor: road ? '#2563EB' : 'rgba(37,99,235,0.7)', left: (from.x + to.x) / 2 - (length + 1) / 2, top: (from.y + to.y) / 2 - 2.5, transform: [{ rotate: `${angle}rad` }] }}
           />
         );
       })}
@@ -212,13 +212,13 @@ export function TileMap({
 }
 
 const styles = themed(() => StyleSheet.create({
-  map: { borderRadius: 16, backgroundColor: colors.blueSoft, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  map: { borderRadius: rd(16), backgroundColor: colors.blueSoft, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   pin: { position: 'absolute', width: 44, height: 44, borderRadius: 22, borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   pinText: { color: '#fff', fontSize: 11, fontWeight: '800' },
   empty: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', padding: 20, gap: 8 },
-  google: { position: 'absolute', left: 8, top: 8, height: 40, paddingHorizontal: 12, borderRadius: 20, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 6, shadowColor: colors.shadow, shadowOpacity: 0.15, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
+  google: { position: 'absolute', left: 8, top: 8, height: 40, paddingHorizontal: 12, borderRadius: rd(20), backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 6, shadowColor: colors.shadow, shadowOpacity: 0.15, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
   googleText: { fontSize: 13, fontWeight: '800', color: colors.blue },
   controls: { position: 'absolute', right: 8, top: 8, gap: 6 },
-  ctl: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', shadowColor: colors.shadow, shadowOpacity: 0.15, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
-  attrib: { position: 'absolute', left: 6, bottom: 4, fontSize: 10, color: '#1f2937', backgroundColor: 'rgba(255,255,255,0.85)', paddingHorizontal: 4, borderRadius: 4 },
+  ctl: { width: 44, height: 44, borderRadius: rd(12), backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', shadowColor: colors.shadow, shadowOpacity: 0.15, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
+  attrib: { position: 'absolute', left: 6, bottom: 4, fontSize: 10, color: '#1f2937', backgroundColor: 'rgba(255,255,255,0.85)', paddingHorizontal: 4, borderRadius: rd(4) },
 }));

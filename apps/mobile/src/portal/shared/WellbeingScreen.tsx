@@ -6,7 +6,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { apiCall } from '../../api/client';
 import { useMobile, useActiveSenior } from '../../state/AppProvider';
 import { Badge, Button, Card, Field, Screen, SectionTitle, Tabs } from '../../components/ui';
-import { colors } from '../../styles';
+import { colors, rd, inkOn } from '../../styles';
 
 const subTabs = ['Activity', 'Health', 'Tasks', 'Feelings', 'Family', 'Alerts'] as const;
 type SubTab = (typeof subTabs)[number];
@@ -147,7 +147,7 @@ function ActivityPanel({ seniorId }: { seniorId: string }) {
         {events.map((event) => (
           <View key={event.id} style={styles.timelineRow}>
             <View style={[styles.eventIcon, event.priority === 'critical' ? styles.iconCritical : event.priority === 'warning' ? styles.iconWarning : styles.iconInfo]}>
-              <MaterialIcons name={event.icon as 'info'} size={17} color="#fff" />
+              <MaterialIcons name={event.icon as 'info'} size={17} color={inkOn(event.priority === 'critical' ? colors.red : event.priority === 'warning' ? colors.amber : colors.blue)} />
             </View>
             <View style={{ flex: 1 }}>
               <View style={styles.rowBetween}>
@@ -429,7 +429,7 @@ function AlertsPanel({ seniorId }: { seniorId: string }) {
 
 const styles = themed(() => StyleSheet.create({
   chips: { flexGrow: 0, marginBottom: 12 },
-  chip: { paddingVertical: 7, paddingHorizontal: 13, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, marginRight: 8 },
+  chip: { paddingVertical: 7, paddingHorizontal: 13, borderRadius: rd(999), backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, marginRight: 8 },
   chipActive: { borderColor: colors.blue, backgroundColor: colors.blueSoft },
   chipText: { fontSize: 14, fontWeight: '700', color: colors.muted },
   chipTextActive: { color: colors.blue },
@@ -446,14 +446,14 @@ const styles = themed(() => StyleSheet.create({
   reminder: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
   taskRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border },
   iconGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 },
-  iconButton: { width: 44, height: 44, borderRadius: 10, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
+  iconButton: { width: 44, height: 44, borderRadius: rd(10), backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
   emoji: { fontSize: 22 },
   sent: { color: colors.green, fontSize: 14, fontWeight: '700', marginTop: 12 },
-  map: { height: 260, borderRadius: 14, backgroundColor: colors.neutralSoft, marginTop: 12, position: 'relative', overflow: 'hidden' },
+  map: { height: 260, borderRadius: rd(14), backgroundColor: colors.neutralSoft, marginTop: 12, position: 'relative', overflow: 'hidden' },
   mapPin: { position: 'absolute', alignItems: 'center' },
   pin: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   pinText: { color: '#fff', fontSize: 14, fontWeight: '800' },
-  pinLabel: { fontSize: 9, color: colors.text, backgroundColor: colors.card, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 5, marginTop: 2 },
-  mapLegend: { position: 'absolute', bottom: 10, left: 10, backgroundColor: 'rgba(255,255,255,0.92)', padding: 7, borderRadius: 7 },
+  pinLabel: { fontSize: 9, color: colors.text, backgroundColor: colors.card, paddingHorizontal: 5, paddingVertical: 2, borderRadius: rd(5), marginTop: 2 },
+  mapLegend: { position: 'absolute', bottom: 10, left: 10, backgroundColor: 'rgba(255,255,255,0.92)', padding: 7, borderRadius: rd(7) },
   avatar: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
 }));

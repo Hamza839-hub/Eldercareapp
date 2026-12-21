@@ -1,3 +1,4 @@
+import { db } from '../db.js';
 import { HttpError } from '../http.js';
 
 /**
@@ -43,7 +44,8 @@ async function stripeRequest<T>(
   };
   if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
 
-  const response = await fetch(`${STRIPE_API}${path}`, {
+  const query = method === 'GET' && Object.keys(params).length ? `?${new URLSearchParams(params)}` : '';
+  const response = await fetch(`${STRIPE_API}${path}${query}`, {
     method,
     headers,
     body: method === 'POST' ? new URLSearchParams(params) : undefined,
@@ -101,23 +103,50 @@ export async function captureHold(paymentIntentId: string, amountDollars: number
   return { id: intent.id, status: intent.status, amountReceived: intent.amount_received };
 }
 
+/**
+ * Creates a Stripe customer with a saved default card, the same as
+ * POST /v1/customers with payment_method and invoice_settings[default_payment_method].
+ * In test mode, pass pm_card_visa (or another Stripe test method) as paymentMethodId.
+ */
+export async function createCustomerWithPaymentMethod(input: {
+  email: string;
+  paymentMethodId: string;
+  name?: string;
+}): Promise<{ id: string; email: string | null; defaultPaymentMethod: string | null }> {
+  const params: Record<string, string> = {
+    email: input.email,
+    payment_method: input.paymentMethodId,
+    'invoice_settings[default_payment_method]': input.paymentMethodId,
+  };
+  if (input.name) params.name = input.name;
+  const customer = await stripeRequest<{
+    id: string;
+    email: string | null;
+    invoice_settings?: { default_payment_method: string | null };
+  }>('POST', '/customers', params);
+  return {
+    id: customer.id,
+    email: customer.email,
+    defaultPaymentMethod: customer.invoice_settings?.default_payment_method ?? null,
+  };
+}
+
 export function stripePublishableKey(): string | null {
   return process.env.STRIPE_PUBLISHABLE_KEY || null;
 }
 
-/** Holds placed for each concierge request: requestId → Stripe PaymentIntent. */
-const holdsByRequest = new Map<string, { paymentIntentId: string; amount: number }>();
-
-export function recordHold(requestId: string, paymentIntentId: string, amount: number): void {
-  holdsByRequest.set(requestId, { paymentIntentId, amount });
+/** The hold placed for a request, from the database. */
+export function recordHold(requestId: string, paymentIntentId: string, amount: number, sessionId?: string): void {
+  db.holds = db.holds.filter((item) => item.requestId !== requestId);
+  db.holds.push({ requestId, paymentIntentId, amount, ...(sessionId ? { sessionId } : {}), createdAt: new Date().toISOString() });
 }
 
 export function holdFor(requestId: string): { paymentIntentId: string; amount: number } | undefined {
-  return holdsByRequest.get(requestId);
+  return db.holds.find((item) => item.requestId === requestId);
 }
 
 export function clearHold(requestId: string): void {
-  holdsByRequest.delete(requestId);
+  db.holds = db.holds.filter((item) => item.requestId !== requestId);
 }
 
 /**
@@ -150,4 +179,78 @@ export async function retrieveIntent(id: string): Promise<{ id: string; status: 
     `/payment_intents/${encodeURIComponent(id)}`,
     {},
   );
+}
+
+export interface CheckoutSession {
+  id: string;
+  url: string | null;
+  /** open: the customer has not finished. complete: they paid (a manual-capture session is complete once the card is held). expired: they ran out of time. */
+  status: 'open' | 'complete' | 'expired';
+  paymentStatus: string;
+  amountTotal: number;
+  metadata: Record<string, string>;
+  paymentIntent: { id: string; status: string; amount: number } | null;
+}
+
+type RawSession = {
+  id: string;
+  url?: string | null;
+  status: CheckoutSession['status'];
+  payment_status: string;
+  amount_total: number | null;
+  metadata?: Record<string, string>;
+  payment_intent?: string | { id: string; status: string; amount: number } | null;
+};
+
+const shapeSession = (raw: RawSession): CheckoutSession => ({
+  id: raw.id,
+  url: raw.url ?? null,
+  status: raw.status,
+  paymentStatus: raw.payment_status,
+  amountTotal: raw.amount_total ?? 0,
+  metadata: raw.metadata ?? {},
+  paymentIntent: raw.payment_intent && typeof raw.payment_intent === 'object' ? { id: raw.payment_intent.id, status: raw.payment_intent.status, amount: raw.payment_intent.amount } : null,
+});
+
+/**
+ * A Stripe Checkout page for one request. It authorises the amount on the card and holds it (manual capture): nothing is
+ * charged until captureHold() runs with the final receipt total. The amount comes from the server, never from the client.
+ */
+export async function createCheckoutSession(input: {
+  amount: number;
+  requestId: string;
+  title: string;
+  customerEmail?: string;
+  successUrl: string;
+  cancelUrl: string;
+}): Promise<CheckoutSession> {
+  const params: Record<string, string> = {
+    mode: 'payment',
+    'line_items[0][quantity]': '1',
+    'line_items[0][price_data][currency]': 'usd',
+    'line_items[0][price_data][unit_amount]': String(toCents(input.amount)),
+    'line_items[0][price_data][product_data][name]': input.title.slice(0, 120) || 'ElderCare request',
+    'line_items[0][price_data][product_data][description]': 'Held on your card now. You are charged the exact receipt total when the job is done; the rest is released.',
+    'allowed_payment_method_types[0]': 'card',
+    'payment_intent_data[capture_method]': 'manual',
+    'payment_intent_data[metadata][requestId]': input.requestId,
+    'metadata[requestId]': input.requestId,
+    client_reference_id: input.requestId,
+    success_url: input.successUrl,
+    cancel_url: input.cancelUrl,
+    // Stripe's minimum lifetime is 30 minutes.
+    expires_at: String(Math.floor(Date.now() / 1000) + 31 * 60),
+  };
+  if (input.customerEmail) params.customer_email = input.customerEmail;
+  return shapeSession(await stripeRequest<RawSession>('POST', '/checkout/sessions', params));
+}
+
+/** Reads a Checkout Session (with its PaymentIntent) back from Stripe, so the server never trusts the client's word. */
+export async function retrieveCheckoutSession(id: string): Promise<CheckoutSession> {
+  return shapeSession(await stripeRequest<RawSession>('GET', `/checkout/sessions/${encodeURIComponent(id)}`, { 'expand[]': 'payment_intent' }));
+}
+
+/** Voids a hold that was never captured. The money on the card is released. */
+export async function cancelHold(paymentIntentId: string): Promise<void> {
+  await stripeRequest('POST', `/payment_intents/${encodeURIComponent(paymentIntentId)}/cancel`, {}, `void-${paymentIntentId}`);
 }

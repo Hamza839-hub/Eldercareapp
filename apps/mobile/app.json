@@ -6,14 +6,31 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "scheme": "eldercare",
-    "platforms": ["ios", "android", "web"],
-    "ios": { "supportsTablet": true },
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "ios": {
+      "supportsTablet": true
+    },
     "android": {},
-    "web": { "bundler": "metro" },
+    "web": {
+      "bundler": "metro"
+    },
     "plugins": [
       [
         "expo-notifications",
-        { "color": "#1d5fa8" }
+        {
+          "color": "#1d5fa8"
+        }
+      ],
+      [
+        "@config-plugins/react-native-webrtc",
+        {
+          "cameraPermission": "ElderCare uses the camera for video calls with your care team.",
+          "microphonePermission": "ElderCare uses the microphone for calls with your care team."
+        }
       ],
       [
         "expo-location",
@@ -21,7 +38,8 @@
           "locationAlwaysAndWhenInUsePermission": "ElderCare shares your location with your caregivers and dispatch during an emergency.",
           "locationWhenInUsePermission": "ElderCare shares your location with your caregivers and dispatch."
         }
-      ]
+      ],
+      "expo-font"
     ]
   }
 }

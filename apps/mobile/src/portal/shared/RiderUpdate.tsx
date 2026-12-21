@@ -1,11 +1,12 @@
 import { themed } from '../../theme';
 import { MessageButton } from '../../components/MessageButton';
+import { CallButton } from '../../components/CallButton';
 import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import type { ConciergeRequest, SosIncident } from '@eldercare/shared';
 import { useMobile } from '../../state/AppProvider';
 import { Button } from '../../components/ui';
-import { colors } from '../../styles';
+import { colors, rd } from '../../styles';
 
 const WITH_RIDER = ['RIDER_ASSIGNED', 'FULFILLMENT_IN_PROGRESS', 'RECEIPT_PENDING_VERIFY'];
 
@@ -93,6 +94,7 @@ export function SosRiderLine({ incident }: { incident: SosIncident }) {
       </View>
       {rider?.phone ? <CallRider phone={rider.phone} name={name} /> : null}
       <MessageButton role="rider" name={name} />
+      <CallButton role="rider" name={name} />
     </View>
   );
 }
@@ -128,7 +130,7 @@ const styles = themed(() => StyleSheet.create({
   callText: { fontSize: 15, fontWeight: '800', color: colors.blue },
   stars: { flexDirection: 'row' },
   star: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  box: { marginTop: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.blueLine, backgroundColor: colors.blueSoft, gap: 8 },
+  box: { marginTop: 10, padding: 12, borderRadius: rd(12), borderWidth: 1, borderColor: colors.blueLine, backgroundColor: colors.blueSoft, gap: 8 },
   line: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
   text: { flex: 1, fontSize: 15, lineHeight: 21, color: colors.text },
   strong: { fontWeight: '800' },

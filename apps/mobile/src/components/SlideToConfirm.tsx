@@ -2,7 +2,7 @@ import { themed } from '../theme';
 import { useRef, useState } from 'react';
 import { Animated, PanResponder, StyleSheet, Vibration, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { colors, radius } from '../styles';
+import { colors, radius, inkOn } from '../styles';
 
 const KNOB = 48;
 
@@ -55,7 +55,7 @@ export function SlideToConfirm({ title, onConfirm, tone = 'primary', disabled }:
     >
       <Animated.Text style={[styles.label, { color, opacity: labelOpacity }]}>{title}</Animated.Text>
       <Animated.View {...(disabled ? {} : responder.panHandlers)} style={[styles.knob, { backgroundColor: color, transform: [{ translateX: x }] }]}>
-        <MaterialIcons name="chevron-right" size={30} color="#fff" />
+        <MaterialIcons name="chevron-right" size={30} color={inkOn(color)} />
       </Animated.View>
     </View>
   );

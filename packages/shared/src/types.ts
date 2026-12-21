@@ -304,6 +304,16 @@ export interface ConciergeRequest {
   priceChange?: { amount: number; note: string; status: 'pending' | 'approved' | 'declined' };
   /** 4-digit safe-entry PIN the senior shares with the rider. Riders never receive it. */
   safeEntryPin?: string;
+  /** Set on orders the senior made by voice or text with the AI helper: the confirmed shopping list. */
+  items?: Array<{ name: string; quantity: string; kind: 'grocery' | 'medicine' | 'task' }>;
+  /** Set on a voice or text request that is not a shopping list (a ride, a repair, a visit): what it is and who the senior's words were routed to. */
+  need?: { category: string; route: 'caregiver' | 'rider'; urgent: boolean };
+  /** How it is paid. cod: the senior pays the rider in cash on delivery. family_card: a caregiver approves and pays by card first. */
+  payment?: 'cod' | 'family_card';
+  /** A photo of the medicine box or prescription, so the rider brings the exact item (small image data URL). */
+  prescriptionPhoto?: string;
+  /** The rider currently asked to take the job, when they must answer by, and the riders who already passed or timed out. */
+  offer?: { riderId: string; expiresAt: string; tried: string[] };
   createdAt: string;
   timeline: TimelineEntry[];
 }

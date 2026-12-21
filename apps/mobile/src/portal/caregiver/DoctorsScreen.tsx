@@ -5,7 +5,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { apiCall } from '../../api/client';
 import { useActiveSenior, useMobile } from '../../state/AppProvider';
 import { Avatar, Button, Card, Field, Screen, SectionTitle } from '../../components/ui';
-import { colors } from '../../styles';
+import { colors, rd, inkOn } from '../../styles';
 
 /** "My doctors": a care-team directory with one-tap calling. */
 export function DoctorsScreen() {
@@ -95,7 +95,7 @@ export function DoctorsScreen() {
               onPress={() => void Linking.openURL(`tel:${doctor.phone.replace(/[^+0-9]/g, '')}`)}
               accessibilityLabel={`Call ${doctor.name}`}
             >
-              <MaterialIcons name="call" size={22} color="#fff" />
+              <MaterialIcons name="call" size={22} color={inkOn(colors.green)} />
             </TouchableOpacity>
           </View>
           <Button title="Remove" variant="ghost" onPress={() => void remove(doctor.id)} />
@@ -125,7 +125,7 @@ export function DoctorsScreen() {
 
 const styles = themed(() => StyleSheet.create({
   chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 18, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 10, borderRadius: rd(18), backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
   chipActive: { borderColor: colors.blue, backgroundColor: colors.blueSoft },
   chipText: { color: colors.muted, fontWeight: '600', fontSize: 13 },
   chipTextActive: { color: colors.blue },
