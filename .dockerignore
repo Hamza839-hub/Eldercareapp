@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/.expo
+apps/web
+apps/mobile
+apps/server/data
+apps/server/data-*
+apps/server/.env
+**/.env
+.git
+.claude
+e2e
+shots
+**/shots

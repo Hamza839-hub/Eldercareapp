@@ -8,14 +8,14 @@
       "distribution": "internal",
       "android": { "buildType": "apk" },
       "env": {
-        "EXPO_PUBLIC_API_BASE": "https://REPLACE-WITH-YOUR-HOSTED-API"
+        "EXPO_PUBLIC_API_BASE": "https://eldercare-api-5906.fly.dev"
       }
     },
     "production": {
       "autoIncrement": true,
       "android": { "buildType": "app-bundle" },
       "env": {
-        "EXPO_PUBLIC_API_BASE": "https://REPLACE-WITH-YOUR-HOSTED-API"
+        "EXPO_PUBLIC_API_BASE": "https://eldercare-api-5906.fly.dev"
       }
     }
   }
