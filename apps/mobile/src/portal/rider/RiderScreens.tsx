@@ -14,6 +14,8 @@ import { colors, rd } from '../../styles';
 import { distanceKm, openDirections, useLatestFix } from '../../state/location';
 import { Reach } from './Reach';
 import { MessageButton } from '../../components/MessageButton';
+import { BillCard, stageOf } from '../../components/BillCard';
+import { useDm } from '../../state/dm';
 import { CallButton } from '../../components/CallButton';
 
 
@@ -36,8 +38,8 @@ const NO_RIDER: Rider = {
 
 /** What each kind of job asks of the rider, in plain words. */
 const KIND = {
-  errand: { place: 'the store', receipt: 'Receipt total (USD)', save: 'Save receipt', how: 'Buy the items, then photograph the itemized receipt.' },
-  grocery: { place: 'the store', receipt: 'Receipt total (USD)', save: 'Save receipt', how: 'Buy the groceries or pharmacy items, then photograph the itemized receipt.' },
+  errand: { place: 'the store', receipt: 'Receipt total (USD)', save: 'Save receipt', how: 'Buy the items, then send the price with a photo of the receipt.' },
+  grocery: { place: 'the store', receipt: 'Receipt total (USD)', save: 'Save receipt', how: 'Buy the groceries or medicines, then send the price with a photo of the receipt.' },
   bill: { place: 'the payment counter', receipt: 'Amount paid, from the stamped PAID receipt (USD)', save: 'Save paid receipt', how: 'Pay the bill at the bank or municipal counter from your cash float, then photograph the stamped PAID receipt.' },
   ride: { place: 'the pickup point', receipt: 'Trip cost, if any (USD)', save: 'Save trip cost', how: 'Escort the senior to the appointment and back, or drop off what was asked.' },
 } as const;
@@ -166,18 +168,25 @@ export function RiderJobsScreen() {
         </Card>
       )}
       <SectionTitle title="My jobs" hint={`${myJobs.length} assigned`} />
-      {myJobs.length === 0 ? <Card><EmptyState icon="work-outline" title="No jobs right now" hint="New errands from your care teams show up here as soon as they are sent to you." /></Card> : null}
+      {myJobs.length === 0 ? <Card><EmptyState icon="work-outline" title="No jobs right now" hint="New errands show up here as soon as they are sent to you." /></Card> : null}
       {myJobs.map((item) => (
         <Card key={item.id}>
           <View style={styles.jobHead}>
             <Text style={[styles.strong, styles.jobTitle]}>{item.title}</Text>
-            <Badge label={item.status === 'RIDER_ASSIGNED' && !item.riderAccepted ? 'New job' : JOB_STATUS[item.status] ?? item.status} tone={item.status === 'CLOSED_COMPLETED' ? 'green' : item.status === 'CANCELED_REFUNDED' ? 'neutral' : 'blue'} />
+            <Badge label={item.status === 'RIDER_ASSIGNED' && !item.riderAccepted ? 'New job' : item.riderBills ? stageOf(item) : JOB_STATUS[item.status] ?? item.status} tone={item.status === 'CLOSED_COMPLETED' ? 'green' : item.status === 'CANCELED_REFUNDED' ? 'neutral' : 'blue'} />
           </View>
           <Text style={styles.hint}>{(KIND[item.type] ?? KIND.errand).how}</Text>
-          <Text style={styles.hint}>Budget ${item.estimatedAmount.toFixed(2)} · {item.createdAt}</Text>
+          <Text style={styles.hint}>{item.riderBills ? item.description : `Budget $${item.estimatedAmount.toFixed(2)}`} · {item.createdAt}</Text>
+          <BillCard request={item} />
           {item.priceChange?.status === 'pending' ? <Text style={styles.hint}>Waiting for the caregiver to answer your new total of ${item.priceChange.amount.toFixed(2)}.</Text> : null}
           {item.priceChange?.status === 'declined' ? <Text style={styles.hint}>The caregiver declined the new total. Keep to the budget.</Text> : null}
           <View style={styles.jobActions}>
+            {item.status !== 'CLOSED_COMPLETED' && item.status !== 'CANCELED_REFUNDED' ? (
+              <>
+                <MessageButton role="senior" seniorId={item.seniorId} />
+                <MessageButton role="caregiver" seniorId={item.seniorId} />
+              </>
+            ) : null}
             {item.status === 'RIDER_ASSIGNED' && !item.riderAccepted ? (
               <>
                 <SlideToConfirm title="Slide to accept job" tone="success" onConfirm={() => void call('POST', `/concierge/requests/${item.id}/rider-accept`, {}, (draft) => {
@@ -213,7 +222,9 @@ export function RiderJobsScreen() {
                   <MessageButton role="caregiver" seniorId={request.seniorId} onOpened={() => setSelected(null)} />
                   <CallButton role="caregiver" seniorId={request.seniorId} />
                 </View>
-                {request.status === 'FULFILLMENT_IN_PROGRESS' && request.priceChange?.status !== 'pending' ? (
+                <MessageButton role="senior" seniorId={request.seniorId} onOpened={() => setSelected(null)} />
+                <BillCard request={request} />
+                {!request.riderBills && request.status === 'FULFILLMENT_IN_PROGRESS' && request.priceChange?.status !== 'pending' ? (
                   <>
                     <Button title={scanning ? 'Reading…' : 'Photograph receipt'} variant="secondary" disabled={scanning} onPress={() => void scanReceipt(request, 'camera')} />
                     <Button title="Choose a photo" variant="secondary" disabled={scanning} onPress={() => void scanReceipt(request, 'library')} />
@@ -222,7 +233,7 @@ export function RiderJobsScreen() {
                     <Button title={(KIND[request.type] ?? KIND.errand).save} onPress={() => uploadReceipt(request)} />
                   </>
                 ) : null}
-                {request.riderAccepted && (request.status === 'RIDER_ASSIGNED' || request.status === 'FULFILLMENT_IN_PROGRESS') && request.priceChange?.status !== 'pending' ? (
+                {!request.riderBills && request.riderAccepted && (request.status === 'RIDER_ASSIGNED' || request.status === 'FULFILLMENT_IN_PROGRESS') && request.priceChange?.status !== 'pending' ? (
                   changing ? (
                     <>
                       <Field label="New total (USD)" value={newTotal} onChange={setNewTotal} numeric placeholder="0.00" />
@@ -234,7 +245,7 @@ export function RiderJobsScreen() {
                     <Button title="The price is different" variant="secondary" onPress={() => setChanging(true)} />
                   )
                 ) : null}
-                {request.status === 'RECEIPT_PENDING_VERIFY' ? (
+                {!request.riderBills && request.status === 'RECEIPT_PENDING_VERIFY' ? (
                   <>
                     <Text style={styles.hint}>Ask the senior for the 4-digit Safe-Entry PIN.</Text>
                     <Field label="Safe-Entry PIN" value={pin} onChange={(value) => setPin(value.replace(/\D/g, '').slice(0, 4))} numeric placeholder="0000" />
@@ -321,13 +332,15 @@ export function RiderEarningsScreen() {
   const { data } = useMobile();
   const rider = data.riders.find((item) => item.id === RIDER_ID) ?? NO_RIDER;
   const completed = data.requests.filter((item) => item.riderId === RIDER_ID && item.status === 'CLOSED_COMPLETED');
-  const earnings = completed.reduce((sum, item) => sum + (item.capturedAmount ?? 0), 0);
+  // On a billed order the rider's earning is the delivery fee; the item cost is money paid back to them.
+  const earned = (item: ConciergeRequest) => item.bill?.deliveryFee ?? item.capturedAmount ?? 0;
+  const earnings = completed.reduce((sum, item) => sum + earned(item), 0);
 
   return (
     <Screen title="Earnings & Float" subtitle="Stripe Connect payout summary">
       <Card>
         <StatRow label="Completed jobs" value={completed.length} />
-        <StatRow label="Captured earnings" value={`$${earnings.toFixed(2)}`} />
+        <StatRow label="Delivery earnings" value={`$${earnings.toFixed(2)}`} />
         <StatRow label="Cash float cleared" value={`$${rider.clearanceLimit}`} hint="Fleet manager limit" />
       </Card>
       <SectionTitle title="Job history" />
@@ -335,9 +348,10 @@ export function RiderEarningsScreen() {
         <Card key={item.id}>
           <View style={styles.rowBetween}>
             <Text style={styles.strong}>{item.title}</Text>
-            <Text style={styles.strong}>${(item.capturedAmount ?? 0).toFixed(2)}</Text>
+            <Text style={styles.strong}>${earned(item).toFixed(2)}</Text>
           </View>
           <Text style={styles.hint}>{item.id} · {item.createdAt}</Text>
+          <BillCard request={item} />
         </Card>
       ))}
     </Screen>
@@ -346,21 +360,9 @@ export function RiderEarningsScreen() {
 
 export function RiderProfileScreen() {
   const RIDER_ID = useRiderId();
+  const { openFind } = useDm();
   const { data, call } = useMobile();
   const rider = data.riders.find((item) => item.id === RIDER_ID) ?? NO_RIDER;
-  const [teamCode, setTeamCode] = useState('');
-  const [joining, setJoining] = useState(false);
-  const joinTeam = async () => {
-    if (!teamCode.trim()) return;
-    setJoining(true);
-    const result = await call<{ seniorName: string }>('POST', '/family-circles/rider-join', { code: teamCode.trim() });
-    setJoining(false);
-    if (result) {
-      setTeamCode('');
-      Alert.alert('You joined the team', `You will now get errands and emergency checks for ${result.seniorName}.`);
-    }
-  };
-
   const toggle = () => {
     const status = rider.status === 'offline' ? 'online' : 'offline';
     void call('POST', `/dispatch/riders/${RIDER_ID}/status`, { status }, (draft) => {
@@ -387,16 +389,15 @@ export function RiderProfileScreen() {
       <Card>
         <Text style={styles.strong}>Care teams</Text>
         <Text style={styles.hint}>You get errands and emergency checks from the families whose team you join.</Text>
-        {data.seniors.length === 0 ? <Text style={styles.hint}>You are not on a care team yet. Ask a caregiver for a rider code.</Text> : null}
+        {data.seniors.length === 0 ? <Text style={styles.hint}>You are not on a care team yet. You join one when a caregiver or senior sends you a job.</Text> : null}
         {data.seniors.map((senior) => (
           <View key={senior.id} style={styles.checkRow}>
             <MaterialIcons name="verified" size={17} color={colors.green} />
             <Text style={styles.hint}>{senior.name} · {senior.location}</Text>
           </View>
         ))}
-        <Field label="Rider code from a caregiver" value={teamCode} onChange={(value) => setTeamCode(value.toUpperCase())} placeholder="Code from your caregiver" />
-        <Button title={joining ? 'Joining…' : 'Join care team'} onPress={() => void joinTeam()} disabled={joining || !teamCode.trim()} />
-        <Text style={styles.hint}>Clearance: {rider.clearanceStatus === 'cleared' ? `cleared, cash limit $${rider.clearanceLimit}` : 'waiting. Joining a caregiver’s team clears you for it.'}</Text>
+        <Text style={styles.hint}>Clearance: {rider.clearanceStatus === 'cleared' ? `cleared, cash limit $${rider.clearanceLimit}` : 'waiting for an administrator to check your details.'}</Text>
+        <Button title="Find & Connect" variant="secondary" onPress={openFind} />
       </Card>
     </Screen>
   );

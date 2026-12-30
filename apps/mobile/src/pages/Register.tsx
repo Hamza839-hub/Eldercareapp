@@ -33,7 +33,7 @@ export function RegisterScreen({ onDone }: { onDone: () => void }) {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('');
-  const [inviteCode, setInviteCode] = useState('');
+  const [city, setCity] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [terms, setTerms] = useState(false);
@@ -77,11 +77,11 @@ export function RegisterScreen({ onDone }: { onDone: () => void }) {
       email: email.trim(),
       password,
       phone: phone.trim() || undefined,
+      city: city.trim() || undefined,
       acceptTerms: true,
     };
     if (accountType === 'parent') {
       body.dateOfBirth = dateOfBirth.trim() || undefined;
-      body.inviteCode = inviteCode.trim() || undefined;
     }
     const result = await startSignup(body);
     setBusy(false);
@@ -91,8 +91,9 @@ export function RegisterScreen({ onDone }: { onDone: () => void }) {
     }
     setSignupToken(result.signupToken);
     setSentTo(result.email ?? email.trim());
+    // Testing mode only: the server could not email the code, so it hands it back so nobody is stuck.
     setCode('');
-    setError('');
+    setError(result.devCode ? `Test mode: the email service is off, so your code is ${result.devCode}. Type it below.` : '');
     setStep('code');
   };
 
@@ -172,18 +173,11 @@ export function RegisterScreen({ onDone }: { onDone: () => void }) {
         onChange={setPhone}
         placeholder="+1 415 555 0100"
       />
+      <Field label="City or area (optional, helps people find you)" value={city} onChange={setCity} placeholder="Gulberg, Lahore" />
+      <Text style={styles.hint}>Other roles can see your name, this area and whether you are online. Never your email, phone or health details.</Text>
       {accountType === 'parent' && (
         <>
           <Field label="Date of birth (optional)" value={dateOfBirth} onChange={setDateOfBirth} placeholder="1951-03-14" />
-          <Field
-            label="Family invite code (optional)"
-            value={inviteCode}
-            onChange={(value) => setInviteCode(value.toUpperCase())}
-            placeholder="ABCD2345"
-          />
-          <Text style={styles.hint}>
-            If a family member sent you an invite code, enter it to join their profile. Otherwise we create your own profile.
-          </Text>
         </>
       )}
       <Field label="Password (at least 8 characters)" value={password} onChange={setPassword} secure />

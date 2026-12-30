@@ -1,3 +1,4 @@
+import { MessageButton } from '../../components/MessageButton';
 import { themed } from '../../theme';
 import { Alert, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -186,6 +187,8 @@ export function RiderAlertsScreen() {
             )}
 
             <Reach senior={senior} />
+            <MessageButton role="senior" seniorId={incident.seniorId} />
+            <MessageButton role="caregiver" seniorId={incident.seniorId} />
             <View style={styles.row}>
               {(!incident.riderStatus || incident.riderStatus === 'alerted') && (
                 <SlideToConfirm title="Slide to accept · en route" tone="success" onConfirm={() => stage(incident, 'en_route')} />

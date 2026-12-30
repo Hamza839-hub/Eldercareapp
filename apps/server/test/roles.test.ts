@@ -97,7 +97,6 @@ const tokens = {
 console.log('Primary caregiver (Daniel, circle owner of Margaret)');
 expect('creates a medicine', await call('POST', '/care-hub/meds', tokens.primary, { name: 'Amlodipine', seniorId: MARGARET, form: 'Tablet', strength: '5 mg', reminderTimes: ['09:00'] }), 201);
 expect('opens the vault list', await call('GET', `/vault/documents?seniorId=${MARGARET}`, tokens.primary), 200);
-expect('invites a family observer', await call('POST', '/family-circles/invite', tokens.primary, { seniorId: MARGARET, circleRole: 'family' }), 201, (b) => Boolean(b.code));
 const medsAsPrimary = await call('GET', '/family-circles/circles', tokens.primary);
 expect('sees circle members', medsAsPrimary, 200, (b) => b.circles.some((c: Json) => c.seniorId === MARGARET && c.members.length >= 4));
 
@@ -123,7 +122,6 @@ const familyBootstrap = await call('GET', '/bootstrap', tokens.family);
 expect('sees no medications', familyBootstrap, 200, (b) => b.medications.length === 0);
 expect('sees no vitals or documents', familyBootstrap, 200, (b) => b.vitals.length === 0 && b.documents.length === 0);
 expect('cannot change the care plan', await call('POST', '/care-hub/meds', tokens.family, { name: 'Nope', seniorId: MARGARET }), 403);
-expect('cannot invite others', await call('POST', '/family-circles/invite', tokens.family, { seniorId: MARGARET, circleRole: 'family' }), 403);
 expect('cannot open the vault', await call('GET', `/vault/documents?seniorId=${MARGARET}`, tokens.family), 403);
 const taskId = 'task-seed-1';
 expect('volunteers for an open task', await call('POST', `/care-hub/tasks/${taskId}/claim`, tokens.family), 200, (b) => b.assignee === 'Tom Ellis');
@@ -192,7 +190,8 @@ expect('completion needs a drop-off note', await call('POST', `/trips/${tripId}/
 expect('completes with drop-off note', await call('POST', `/trips/${tripId}/transition`, tokens.rider, { to: 'COMPLETED', note: 'Handed to clinic reception' }), 200, (b) => b.status === 'COMPLETED');
 
 console.log('Concierge and dispatch safety');
-const request = await call('POST', '/concierge/requests', tokens.primary, { seniorId: MARGARET, type: 'errand', title: 'Collect prescription' });
+const self = await call('GET', '/auth/me', tokens.primary);
+const request = await call('POST', '/concierge/requests', tokens.primary, { seniorId: MARGARET, type: 'errand', title: 'Collect prescription', sentTo: { role: 'caregiver', accountId: self.body.user?.id ?? self.body.id } });
 expect('primary creates a request', request, 201, (b) => Boolean(b.id));
 expect('family cannot create a request', await call('POST', '/concierge/requests', tokens.family, { seniorId: MARGARET, type: 'errand', title: 'Nope' }), 403);
 const requestId = request.body.id as string;
@@ -212,12 +211,9 @@ expect('the audit log records break-glass access', audit, 200, (b) => b.entries.
 expect('primary cannot read the audit log', await call('GET', '/audit', tokens.primary), 403);
 expect('primary cannot open admin tools', await call('GET', '/admin/users', tokens.primary), 403);
 
-console.log('Joining a circle with an invite');
-const invite = await call('POST', '/family-circles/invite', tokens.primary, { seniorId: MARGARET, circleRole: 'provider' });
-expect('primary creates a provider invite', invite, 201);
-const joined = await call('POST', '/family-circles/join', tokens.admin, { code: invite.body.code });
-expect('a member joins with the invite code', joined, 201, (b) => b.circleRole === 'provider');
-expect('the same invite cannot be used twice', await call('POST', '/family-circles/join', tokens.approver, { code: invite.body.code }), 400);
+console.log('Invite codes are gone');
+expect('there is no circle invite endpoint', await call('POST', '/family-circles/invite', tokens.primary, { seniorId: MARGARET }), 404);
+expect('there is no join-by-code endpoint', await call('POST', '/family-circles/join', tokens.admin, { code: 'ABCD2345' }), 404);
 
 console.log('Sign-in protection');
 let limited = 0;

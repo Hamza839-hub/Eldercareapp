@@ -127,7 +127,11 @@ function pick(body: Json, key: string): string {
   const assign = await call('POST', `/trips/${ids.trip}/assign`, tokens.admin, { riderId: 'rider-marcus' });
   setupNotes.push(`trip assign ${assign.status}`);
 
+  // Sent to a caregiver, so it keeps the approve-first steps these rules cover. Rider-billed orders are in jobs.test.ts.
+  const self = await call('GET', '/auth/me', tokens.primary);
+  ids.primary = self.body.user?.id ?? self.body.id;
   const request = await call('POST', '/concierge/requests', tokens.primary, {
+    sentTo: { role: 'caregiver', accountId: self.body.user?.id ?? self.body.id },
     seniorId: M,
     title: 'Pick up prescriptions',
     type: 'errand',
@@ -147,8 +151,6 @@ function pick(body: Json, key: string): string {
   ids.suggestion = pick(suggestion.body, 'id');
   setupNotes.push(`suggestion ${suggestion.status} ${ids.suggestion}`);
 
-  const invite = await call('POST', '/family-circles/invite', tokens.primary, { seniorId: M, circleRole: 'family' });
-  setupNotes.push(`invite ${invite.status}`);
   ids.member = userIds.family;
 }
 
@@ -195,14 +197,10 @@ const cases: Case[] = [
   { name: 'create senior', method: 'POST', path: '/seniors', body: () => ({ name: 'Test Senior', age: 80 }), allow: ADMIN, deny: EVERYONE_BUT('admin') },
   { name: 'update senior', method: 'PATCH', path: `/seniors/${M}`, body: () => ({ location: 'Home' }), allow: CARE_TEAM, deny: ['family', 'caregiver', 'approver', 'provider', 'senior', 'rider', 'primary2', 'caregiver2', 'senior2', 'rider2'] },
   { name: 'senior members', method: 'GET', path: `/seniors/${M}/members`, allow: CARE_TEAM, deny: ['family', 'caregiver', 'approver', 'provider', 'senior', 'rider', 'primary2', 'caregiver2', 'senior2', 'rider2'] },
-  { name: 'list senior invites', method: 'GET', path: `/seniors/${M}/invites`, allow: CARE_TEAM, deny: ['family', 'caregiver', 'approver', 'provider', 'senior', 'rider'] },
-  { name: 'create senior invite', method: 'POST', path: `/seniors/${M}/invites`, body: () => ({ circleRole: 'family' }), allow: CARE_TEAM, deny: ['family', 'caregiver', 'approver', 'provider', 'senior', 'rider'] },
   { name: 'nearby riders', method: 'GET', path: `/seniors/${M}/nearby-riders`, allow: ['admin', 'primary', 'approver', 'caregiver', 'senior'], deny: ['family', 'provider', 'rider', 'primary2', 'caregiver2', 'senior2', 'rider2'] },
 
   // Family circles
   { name: 'list circles', method: 'GET', path: '/family-circles/circles', allow: ROLES as unknown as Role[] },
-  { name: 'circle invite', method: 'POST', path: '/family-circles/invite', body: () => ({ seniorId: M, circleRole: 'family' }), allow: CARE_TEAM, deny: ['family', 'caregiver', 'approver', 'provider', 'senior', 'rider', 'caregiver2', 'senior2', 'rider2'] },
-  { name: 'circle join (bad code)', method: 'POST', path: '/family-circles/join', body: () => ({ code: 'NOPE-0000' }) },
   { name: 'set backup SOS', method: 'POST', path: '/family-circles/members/{member}/backup', body: () => ({ seniorId: M, isBackupSos: true }), allow: CARE_TEAM, deny: ['family', 'caregiver', 'approver', 'provider', 'senior', 'rider'] },
 
   // Care hub
@@ -244,7 +242,7 @@ const cases: Case[] = [
 
   // Concierge
   { name: 'list concierge requests', method: 'GET', path: '/concierge/requests', allow: ROLES as unknown as Role[] },
-  { name: 'create concierge request', method: 'POST', path: '/concierge/requests', body: () => ({ seniorId: M, title: 'Buy milk', type: 'grocery' }), allow: ['admin', 'primary', 'approver', 'caregiver', 'senior'], deny: ['family', 'provider', 'rider'] },
+  { name: 'create concierge request', method: 'POST', path: '/concierge/requests', body: () => ({ seniorId: M, title: 'Buy milk', type: 'grocery', sentTo: { role: 'caregiver', accountId: ids.primary } }), allow: ['admin', 'primary', 'approver', 'caregiver', 'senior'], deny: ['family', 'provider', 'rider'] },
   // Status updates come from riders and dispatchers only.
   { name: 'update concierge request', method: 'PATCH', path: '/concierge/requests/{request}', body: () => ({ status: 'RIDER_ARRIVE_STORE' }), allow: ['admin', 'rider'], deny: ['primary', 'approver', 'caregiver', 'family', 'provider', 'senior', 'rider2'] },
   { name: 'approve spending hold', method: 'POST', path: '/concierge/requests/{request}/approve', body: () => ({}), allow: ['admin', 'primary', 'approver'], deny: ['caregiver', 'family', 'provider', 'senior', 'rider'] },
@@ -264,7 +262,7 @@ const cases: Case[] = [
   { name: 'dispatch verify PIN', method: 'POST', path: '/dispatch/verify-pin', body: () => ({ requestId: '{request}', pin: '0000' }), allow: ['admin', 'rider'], deny: EVERYONE_BUT('admin', 'rider', 'rider2') },
 
   // Payments (admin and payers/approvers)
-  { name: 'payment config', method: 'GET', path: '/payments/config', allow: ['admin', 'primary', 'approver', 'primary2'], deny: ['caregiver', 'family', 'provider', 'senior', 'rider', 'caregiver2', 'senior2', 'rider2'] },
+  { name: 'payment config', method: 'GET', path: '/payments/config', allow: ['admin', 'primary', 'approver', 'primary2', 'caregiver', 'senior', 'caregiver2', 'senior2'], deny: ['family', 'provider', 'rider', 'rider2'] },
   { name: 'payment intent', method: 'POST', path: '/payments/intent', body: () => ({ requestId: '{request}' }), allow: ['admin', 'primary', 'approver'], deny: ['caregiver', 'family', 'provider', 'senior', 'rider'] },
   { name: 'payment hold', method: 'POST', path: '/payments/hold', body: () => ({ requestId: '{request}' }), allow: ['admin', 'primary', 'approver'], deny: ['caregiver', 'family', 'provider', 'senior', 'rider'] },
   { name: 'payment capture', method: 'POST', path: '/payments/capture', body: () => ({ requestId: '{request}' }), allow: ['admin', 'primary', 'approver'], deny: ['caregiver', 'family', 'provider', 'senior', 'rider'] },

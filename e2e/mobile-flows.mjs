@@ -133,23 +133,11 @@ async function incidentsFor(reason) {
 
   await step(L, 'wellbeing screen loads', async () => { await tap(page, 'Wellbeing'); await wait(page, 800); await shot(page, 'mobile-caregiver-wellbeing'); }, page);
 
-  await step(L, 'care circle: invite code and members screen', async () => {
+  await step(L, 'care circle: members screen', async () => {
     await tap(page, 'More');
-    await tap(page, 'Invite someone to Margaret Ellis’s care');
-    await tap(page, 'Create invite code');
-    await see(page, 'Share code');
-    await page.locator('[aria-label="Close"]').last().click();
-    await tap(page, 'Members & join with a code');
+    await tap(page, 'Members and riders');
     await see(page, 'Members for');
     await shot(page, 'mobile-caregiver-members');
-  }, page);
-
-  await step(L, 'join with a bad invite code shows an error', async () => {
-    page.__expectFail = true;
-    await page.getByPlaceholder('ABCD-2345').fill('NOPE-0000');
-    await tap(page, 'Join circle');
-    await see(page, 'not valid');
-    page.__expectFail = false;
     await page.locator('[aria-label="Close"]').last().click();
   }, page);
 

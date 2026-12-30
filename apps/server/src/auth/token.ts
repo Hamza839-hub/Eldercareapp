@@ -12,7 +12,8 @@ function signingSecret(): string {
   return db.secret;
 }
 
-const TTL_SECONDS = 60 * 60 * 12;
+/** Sign-ins last 30 days so a phone stays signed in. Set TOKEN_TTL_HOURS to change it. */
+const TTL_SECONDS = Math.round(Number(process.env.TOKEN_TTL_HOURS ?? 24 * 30) * 3600);
 
 export interface TokenPayload {
   /** Account id. Roles and links are read from the account on every request. */

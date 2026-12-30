@@ -59,7 +59,7 @@ interface AppContextValue {
     local?: (draft: AppState) => void,
   ) => Promise<T | null>;
   refresh: () => Promise<void>;
-  /** Re-reads the signed-in account's care circles, for example after joining one with an invite code. */
+  /** Re-reads the signed-in account's care circles, for example after being added to one. */
   refreshSession: () => Promise<void>;
 }
 

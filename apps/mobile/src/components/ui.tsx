@@ -1,7 +1,7 @@
 import { themed } from '../theme';
 import { useState, type ReactNode } from 'react';
 import {
-  ActivityIndicator, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, type StyleProp, type ViewStyle,
+  ActivityIndicator, Image, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, type StyleProp, type ViewStyle,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +14,7 @@ export function Screen({
   headerRight,
   scroll = true,
   footer,
+  onRefresh,
 }: {
   title: string;
   subtitle?: string;
@@ -22,7 +23,13 @@ export function Screen({
   scroll?: boolean;
   /** A sticky action bar pinned under the scrolling content. */
   footer?: ReactNode;
+  /** When given, pulling the screen down runs this and shows a spinner until it finishes. */
+  onRefresh?: () => Promise<unknown>;
 }) {
+  const [refreshing, setRefreshing] = useState(false);
+  const pull = onRefresh
+    ? <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void onRefresh().finally(() => setRefreshing(false)); }} />
+    : undefined;
   const content = (
     <View style={[styles.screen, !scroll && styles.fill]}>
       <View style={styles.header}>
@@ -35,7 +42,7 @@ export function Screen({
       {children}
     </View>
   );
-  const body = scroll ? <ScrollView style={styles.bg} contentContainerStyle={styles.scroll}>{content}</ScrollView> : <View style={styles.bg}>{content}</View>;
+  const body = scroll ? <ScrollView style={styles.bg} contentContainerStyle={styles.scroll} refreshControl={pull}>{content}</ScrollView> : <View style={styles.bg}>{content}</View>;
   if (!footer) return body;
   return <View style={styles.fill}>{body}{footer}</View>;
 }

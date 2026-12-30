@@ -1,10 +1,11 @@
 import { themed } from '../../theme';
 import { useEffect, useState } from 'react';
-import { Modal, Share, StyleSheet, Text, TouchableOpacity, View, ScrollView } from 'react-native';
+import { Modal, StyleSheet, Text, TouchableOpacity, View, ScrollView } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import type { Contact, Senior } from '@eldercare/shared';
 import { apiCall } from '../../api/client';
 import { useMobile } from '../../state/AppProvider';
+import { useDm } from '../../state/dm';
 import { Button, Card, Field } from '../../components/ui';
 import { colors, rd } from '../../styles';
 
@@ -148,108 +149,20 @@ export function EditSeniorModal({
   );
 }
 
-/** Shown where a caregiver has no linked senior yet. Only an administrator can link one. */
+/** Shown where a caregiver has no linked senior yet. The senior adds them from Find & Connect. */
 export function NoSeniorYet() {
+  const { openFind } = useDm();
   return (
     <Card>
       <View style={styles.empty}>
         <MaterialIcons name="favorite-border" size={40} color={colors.blue} />
         <Text style={styles.strong}>No one to care for yet</Text>
         <Text style={styles.hint}>
-          Your administrator links you to the senior you look after. Their medicines, appointments, readings and documents will appear here.
+          Connect with the senior you look after. Once they add you to their care team, their medicines, appointments, readings and documents appear here.
         </Text>
       </View>
+      <Button title="Find & Connect" onPress={openFind} />
     </Card>
-  );
-}
-
-/** Creates a one-time code for a family member or caregiver. The person enters it when they sign up, which links them to this senior. */
-export function InviteModal({
-  visible,
-  seniorId,
-  seniorName,
-  onClose,
-}: {
-  visible: boolean;
-  seniorId: string;
-  seniorName: string;
-  onClose: () => void;
-}) {
-  const [code, setCode] = useState<{ code: string; expiresAt: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState('');
-  const [open, setOpen] = useState<Array<{ code: string; circleRole: string | null; expiresAt: string }>>([]);
-
-  // Codes that have not been used yet, so a code that was lost can be found again.
-  useEffect(() => {
-    if (!visible) return;
-    void apiCall<{ invites: Array<{ code: string; circleRole: string | null; expiresAt: string }> }>('GET', `/seniors/${seniorId}/invites`).then(
-      (result) => setOpen(result.data?.invites ?? []),
-    );
-  }, [visible, seniorId, code]);
-
-  const create = async () => {
-    setBusy(true);
-    setProblem('');
-    const result = await apiCall<{ code: string; expiresAt: string }>('POST', `/seniors/${seniorId}/invites`, { role: 'caregiver' });
-    setBusy(false);
-    if (result.error || !result.data) return setProblem(result.error ?? 'Could not create a code.');
-    setCode(result.data);
-  };
-
-  const close = () => {
-    setCode(null);
-    setProblem('');
-    onClose();
-  };
-
-  const share = () => {
-    if (!code) return;
-    void Share.share({ message: `Join ${seniorName}’s care circle on ElderCare with code ${code.code}. The code expires in 7 days.` });
-  };
-
-  return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={close}>
-      <View style={styles.backdrop}>
-        <View style={styles.sheet}>
-          <View style={styles.header}>
-            <Text style={styles.title}>Invite to {seniorName}’s care</Text>
-            <TouchableOpacity onPress={close} hitSlop={12} accessibilityLabel="Close">
-              <MaterialIcons name="close" size={22} color={colors.muted} />
-            </TouchableOpacity>
-          </View>
-
-          {!code ? (
-            <>
-              <Text style={styles.hint}>
-                Create a code for a family member or caregiver. They sign up with it and can help manage this senior’s care.
-              </Text>
-              {problem ? <Text style={styles.error}>{problem}</Text> : null}
-              <Button title={busy ? 'Creating…' : 'Create invite code'} onPress={() => void create()} disabled={busy} />
-            </>
-          ) : (
-            <>
-              <Text style={styles.hint}>Share this code. It can be used once and expires in 7 days.</Text>
-              <View style={styles.codeBox}>
-                <Text selectable style={styles.code}>{code.code}</Text>
-              </View>
-              <Button title="Share code" onPress={share} />
-              <Button title="Create another" variant="secondary" onPress={() => setCode(null)} />
-            </>
-          )}
-          {open.length > 0 ? (
-            <>
-              <Text style={styles.label}>Unused codes</Text>
-              {open.map((invite) => (
-                <Text key={invite.code} selectable style={styles.hint}>
-                  {invite.code} · {invite.circleRole ?? 'member'} · expires {new Date(invite.expiresAt).toLocaleDateString()}
-                </Text>
-              ))}
-            </>
-          ) : null}
-        </View>
-      </View>
-    </Modal>
   );
 }
 
@@ -264,6 +177,4 @@ const styles = themed(() => StyleSheet.create({
   strong: { fontSize: 15, fontWeight: '700', color: colors.text },
   hint: { color: colors.muted, fontSize: 13, lineHeight: 18 },
   error: { color: colors.red, fontSize: 13, lineHeight: 19 },
-  codeBox: { backgroundColor: colors.blueSoft, borderRadius: rd(16), paddingVertical: 22, alignItems: 'center' },
-  code: { fontSize: 34, fontWeight: '800', letterSpacing: 6, color: colors.text },
 }));

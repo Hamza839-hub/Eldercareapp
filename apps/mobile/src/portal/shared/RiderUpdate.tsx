@@ -6,9 +6,10 @@ import { MaterialIcons } from '@expo/vector-icons';
 import type { ConciergeRequest, SosIncident } from '@eldercare/shared';
 import { useMobile } from '../../state/AppProvider';
 import { Button } from '../../components/ui';
+import { BillCard } from '../../components/BillCard';
 import { colors, rd } from '../../styles';
 
-const WITH_RIDER = ['RIDER_ASSIGNED', 'FULFILLMENT_IN_PROGRESS', 'RECEIPT_PENDING_VERIFY'];
+const WITH_RIDER = ['RIDER_ASSIGNED', 'FULFILLMENT_IN_PROGRESS', 'RECEIPT_PENDING_VERIFY', 'PAYMENT_CAPTURING'];
 
 /**
  * What a caregiver or the senior sees once a rider has the job: who is coming and when, the safe-entry
@@ -16,7 +17,7 @@ const WITH_RIDER = ['RIDER_ASSIGNED', 'FULFILLMENT_IN_PROGRESS', 'RECEIPT_PENDIN
  */
 export function RiderUpdate({ request, canDecide }: { request: ConciergeRequest; canDecide: boolean }) {
   const { data, call } = useMobile();
-  if (!WITH_RIDER.includes(request.status)) return null;
+  if (!WITH_RIDER.includes(request.status)) return <BillCard request={request} />;
   const rider = data.riders.find((item) => item.id === request.riderId);
   const change = request.priceChange;
   const answer = (approve: boolean) =>
@@ -38,6 +39,7 @@ export function RiderUpdate({ request, canDecide }: { request: ConciergeRequest;
         </Text>
       </View>
       {rider?.phone ? <CallRider phone={rider.phone} name={rider.name} /> : null}
+      {canDecide ? <MessageButton role="rider" riderId={request.riderId} name={rider?.name} /> : null}
       {request.safeEntryPin ? (
         <View style={styles.line}>
           <MaterialIcons name="vpn-key" size={16} color={colors.blue} />
@@ -61,6 +63,7 @@ export function RiderUpdate({ request, canDecide }: { request: ConciergeRequest;
           )}
         </View>
       ) : null}
+      <BillCard request={request} />
       {change?.status === 'declined' ? <Text style={styles.hint}>The new total was declined. The rider keeps to the first budget.</Text> : null}
     </View>
   );
@@ -93,8 +96,8 @@ export function SosRiderLine({ incident }: { incident: SosIncident }) {
         </Text>
       </View>
       {rider?.phone ? <CallRider phone={rider.phone} name={name} /> : null}
-      <MessageButton role="rider" name={name} />
-      <CallButton role="rider" name={name} />
+      <MessageButton role="rider" riderId={incident.riderId} name={name} />
+      <CallButton role="rider" riderId={incident.riderId} name={name} />
     </View>
   );
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Eye, Search } from 'lucide-react';
 import type { ChatMessage } from '@eldercare/shared';
 import { apiRequest } from '../api/client';
@@ -44,6 +44,12 @@ export function ChatMonitor() {
     if (openTeam) void apiRequest<{ messages: ChatMessage[] }>('GET', `/chat/${openTeam}/messages`).then((result) => setTeam(result?.messages ?? []));
   }, [openTeam]);
 
+  // Stacked layout: the conversation sits under the list, so bring it into view when one is opened.
+  const viewer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if ((openDirect || openTeam) && window.matchMedia('(max-width: 1100px)').matches) viewer.current?.scrollIntoView({ block: 'start' });
+  }, [openDirect, openTeam]);
+
   const needle = query.trim().toLowerCase();
   const directRows = useMemo(
     () => (overview?.direct ?? []).filter((item) => !needle || `${item.from.name} ${item.to.name} ${item.lastText}`.toLowerCase().includes(needle)),
@@ -61,13 +67,13 @@ export function ChatMonitor() {
       </Notice>
       <div className="row" style={{ gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
         <Tabs value={tab} onChange={setTab} items={TABS} />
-        <label className="row" style={{ gap: 6, marginLeft: 'auto' }}>
+        <label className="chat-search">
           <Search size={16} aria-hidden="true" />
           <input type="search" placeholder="Search names or messages" value={query} onChange={(event) => setQuery(event.target.value)} />
         </label>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 1fr) minmax(320px, 1.4fr)', gap: 16, alignItems: 'start' }}>
+      <div className="chat-grid">
         <Card title={tab === 'Direct chats' ? 'Every direct conversation' : 'Every senior\'s team chat'}>
           <div className="card-body stack">
             {tab === 'Direct chats' && directRows.length === 0 && <Empty title="No direct chats yet" hint="Chat requests between caregivers, seniors and riders appear here." />}
@@ -92,6 +98,7 @@ export function ChatMonitor() {
           </div>
         </Card>
 
+        <div ref={viewer} style={{ scrollMarginTop: 120, minWidth: 0 }}>
         <Card title={openDirect ? 'Conversation' : openTeam ? 'Team chat' : 'Select a conversation'}>
           <div className="card-body stack" style={{ maxHeight: 520, overflowY: 'auto' }}>
             {!openDirect && !openTeam && <Empty title="Nothing open" hint="Choose a conversation on the left to read it." />}
@@ -122,6 +129,7 @@ export function ChatMonitor() {
             )}
           </div>
         </Card>
+        </div>
       </div>
     </div>
   );

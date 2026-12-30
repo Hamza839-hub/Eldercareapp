@@ -8,14 +8,14 @@
       "distribution": "internal",
       "android": { "buildType": "apk" },
       "env": {
-        "EXPO_PUBLIC_API_BASE": "https://eldercare-api-5906.fly.dev"
+        "EXPO_PUBLIC_API_BASE": "https://warm-lime.boxd.sh"
       }
     },
     "production": {
       "autoIncrement": true,
       "android": { "buildType": "app-bundle" },
       "env": {
-        "EXPO_PUBLIC_API_BASE": "https://eldercare-api-5906.fly.dev"
+        "EXPO_PUBLIC_API_BASE": "https://warm-lime.boxd.sh"
       }
     }
   }

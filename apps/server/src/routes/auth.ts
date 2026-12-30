@@ -7,11 +7,11 @@ import { authenticate } from '../auth/middleware.js';
 import { formatCode, generateCode, hashCode, isExpired, MAX_FAILED_ATTEMPTS, normaliseCode, SIGNUP_CODE_MINUTES } from '../auth/onboarding.js';
 import { assertNotLimited, noteFailure } from '../auth/attemptLimit.js';
 import { issueToken, verifyToken } from '../auth/token.js';
-import { sendEmail, smtpConfigured } from '../integrations/email.js';
+import { devOtpFallbackEnabled, emailConfigured, sendEmail } from '../integrations/email.js';
 import { HttpError, requiredString, route, timestamp } from '../http.js';
 import { store } from '../store.js';
-import { activeInvite, createSeniorProfile } from './seniors.js';
-import { accountRoleFor, circlesFor, redeemCircleInvite } from '../auth/circle.js';
+import { createSeniorProfile } from './seniors.js';
+import { circlesFor } from '../auth/circle.js';
 import { sessionUserOf } from '../auth/middleware.js';
 
 export const authRouter = Router();
@@ -35,8 +35,12 @@ function publicUser(account: AccountRecord) {
     seniorIds: account.seniorIds,
     riderId: account.riderId,
     photo: account.photo,
+    city: account.city,
   };
 }
+
+/** City or area is free text the person chooses to share so others can find them. */
+const cityOf = (value: unknown) => String(value ?? '').trim().replace(/\s+/g, ' ').slice(0, 60) || undefined;
 
 function sessionFor(account: AccountRecord) {
   return {
@@ -109,20 +113,9 @@ authRouter.post(
     if (phone && !/^\+?[0-9 ()\-]{7,20}$/.test(phone)) throw new HttpError(400, 'Enter a valid phone number');
     if (accountType === 'rider' && !phone) throw new HttpError(400, 'Riders need a phone number the dispatch team can reach');
 
-    const inviteCode = String(req.body?.inviteCode ?? '').trim();
-    if (inviteCode && accountType !== 'rider') {
-      const invite = activeInvite(inviteCode);
-      if (!invite) throw new HttpError(400, 'This invite code is not valid or has expired');
-      if (accountType === 'parent' && invite.role !== 'parent') {
-        throw new HttpError(400, 'This code is for a family member or caregiver, not a senior login');
-      }
-      if (accountType === 'caregiver' && invite.role !== 'caregiver') {
-        throw new HttpError(400, 'This code is for a senior login. Choose Parent or senior to use it');
-      }
-    }
-
-    if (!smtpConfigured()) {
-      throw new HttpError(503, 'Sign-up by email is not set up yet. Ask your administrator to add the email settings.');
+    const devFallback = devOtpFallbackEnabled();
+    if (!emailConfigured() && !devFallback) {
+      throw new HttpError(503, 'Sign-up by email is not set up on the server yet. Ask your administrator to add the email settings.');
     }
 
     const code = generateCode();
@@ -136,7 +129,7 @@ authRouter.post(
       passwordHash: hashPassword(password),
       phone,
       dateOfBirth: req.body?.dateOfBirth ? String(req.body.dateOfBirth) : undefined,
-      inviteCode: inviteCode || undefined,
+      city: cityOf(req.body?.city),
       createdAt: new Date(now).toISOString(),
       expiresAt: new Date(now + SIGNUP_CODE_MINUTES * 60 * 1000).toISOString(),
       failedAttempts: 0,
@@ -146,7 +139,9 @@ authRouter.post(
     // Only the newest code for an address works, so starting again replaces the earlier sign-up.
     db.pendingSignups = db.pendingSignups.filter((item) => item.email !== email);
     db.pendingSignups.push(record);
+    let devCode: string | undefined;
     try {
+      if (!emailConfigured()) throw new HttpError(503, 'Email is not set up');
       await sendEmail({
         to: email,
         subject: 'Your ElderCare verification code',
@@ -162,12 +157,17 @@ authRouter.post(
         ].join('\n'),
       });
     } catch (error) {
-      db.pendingSignups = db.pendingSignups.filter((item) => item.id !== record.id);
-      throw error;
+      if (!devFallback) {
+        db.pendingSignups = db.pendingSignups.filter((item) => item.id !== record.id);
+        throw error;
+      }
+      // Testing mode: nobody is left stuck at sign-up. The code is shown in the app and written to the server log.
+      devCode = formatCode(code);
+      console.warn(`[otp] DEV FALLBACK: email not delivered, code for ${email} is ${devCode}`);
     }
 
     const token = issueToken(`${SIGNUP_PREFIX}${record.id}`, SIGNUP_TOKEN_SECONDS);
-    res.status(201).json({ signupToken: token, email, expiresAt: record.expiresAt });
+    res.status(201).json({ signupToken: token, email, expiresAt: record.expiresAt, ...(devCode ? { devCode } : {}) });
   }),
 );
 
@@ -185,23 +185,17 @@ function pendingFromToken(token: string | undefined): PendingSignup {
 
 /** Creates the account from the details the person entered in step 1. */
 function createAccountFromSignup(record: PendingSignup): AccountRecord {
+  const account = accountFromSignup(record);
+  account.city = record.city;
+  return account;
+}
+
+function accountFromSignup(record: PendingSignup): AccountRecord {
   const { name, email, passwordHash } = record;
-  if (record.accountType === 'caregiver') {
-    const invite = record.inviteCode ? activeInvite(record.inviteCode) : undefined;
-    if (record.inviteCode && !invite) throw new HttpError(400, 'This invite code has expired. Start again.');
-    const account = insertAccount({ name, email, passwordHash, role: invite ? accountRoleFor(invite.circleRole ?? 'family') : 'payer' });
-    if (invite) redeemCircleInvite(invite, account.id);
-    return account;
-  }
+  if (record.accountType === 'caregiver') return insertAccount({ name, email, passwordHash, role: 'payer' });
   if (record.accountType === 'parent') {
-    const invite = record.inviteCode ? activeInvite(record.inviteCode) : undefined;
-    if (record.inviteCode && !invite) {
-      throw new HttpError(400, 'This family invite code has expired. Start again and leave it empty to get your own profile.');
-    }
-    const seniorId = invite ? invite.seniorId : createSeniorProfile({ name, relation: 'Senior', dateOfBirth: record.dateOfBirth }).id;
-    const account = insertAccount({ name, email, passwordHash, role: 'senior', seniorIds: [seniorId] });
-    if (invite) invite.usedBy = account.id;
-    return account;
+    const seniorId = createSeniorProfile({ name, relation: 'Senior', dateOfBirth: record.dateOfBirth }).id;
+    return insertAccount({ name, email, passwordHash, role: 'senior', seniorIds: [seniorId] });
   }
 
   const riderId = `rider-${db.state.riders.length + 1}-${Date.now().toString(36)}`;
@@ -300,6 +294,16 @@ authRouter.put(
       const rider = db.state.riders.find((item) => item.id === account.riderId);
       if (rider) rider.photo = photo;
     }
+    res.json({ user: publicUser(account) });
+  }),
+);
+
+authRouter.put(
+  '/me/city',
+  authenticate,
+  route((req, res) => {
+    const account = req.user!.account;
+    account.city = cityOf(req.body?.city);
     res.json({ user: publicUser(account) });
   }),
 );

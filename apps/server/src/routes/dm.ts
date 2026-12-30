@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import type { DirectMessage, DmConnection, DmPerson, DmRole, DmThread } from '@eldercare/shared';
+import type { DirectMessage, DmConnection, DmPerson, DmThread } from '@eldercare/shared';
 import { db, type AccountRecord } from '../db.js';
 import { HttpError, route } from '../http.js';
 import { emitToUser, isUserOnline } from '../emitter.js';
@@ -7,58 +7,21 @@ import { onCallGate, onCallPush, onDmPresence } from '../realtime.js';
 import { registerPushToken, sendPush } from '../integrations/push.js';
 import { store } from '../store.js';
 import { requireRole } from '../auth/middleware.js';
-import { audit } from '../auth/circle.js';
+import { audit, membershipFor, setMembership } from '../auth/circle.js';
+import { caregiversOf, connectionBetween, dmRoleOf, linkCareTeams, newId, seniorsOf, syncBookingConnections, teamMates, unlinkCareTeams } from '../chat/links.js';
 
 /**
- * Direct chat between two people on the same care team, with a request step first (like Messenger or X).
+ * Direct chat between two people, with a request step first (like Messenger or X). No invite code or shared care
+ * team is needed: anyone can find and ask anyone in another role, and nothing opens until they accept.
  * One connection table serves every pair of roles: caregiver and senior, caregiver and rider, senior and rider.
  */
 export const dmRouter = Router();
 
 const MAX_TEXT = 500;
+/** Stops one account from sending requests to the whole directory. */
+const MAX_WAITING_REQUESTS = 30;
+const DIRECTORY_PAGE = 50;
 const OPEN_JOB = (status: string) => !['CLOSED_COMPLETED', 'CANCELED_REFUNDED'].includes(status);
-
-/** The three roles that can chat. Admin and the hidden family roles are not part of this. */
-function dmRoleOf(account: AccountRecord): DmRole | null {
-  if (account.role === 'senior') return 'senior';
-  if (account.role === 'rider') return 'rider';
-  if (account.role === 'payer') return 'caregiver';
-  return null;
-}
-
-let counter = 0;
-const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${(counter += 1)}`;
-
-/** Every senior this account is on the team of: its own links and active caregiver memberships, or for a rider the seniors that listed it. */
-function seniorsOf(account: AccountRecord): string[] {
-  if (account.role === 'rider') return store.state.seniors.filter((item) => item.riderIds?.includes(account.riderId ?? '')).map((item) => item.id);
-  const linked = db.memberships
-    .filter((item) => item.userId === account.id && item.status === 'active' && (item.circleRole === 'primary' || item.circleRole === 'active_caregiver'))
-    .map((item) => item.seniorId);
-  return [...new Set([...account.seniorIds, ...linked])];
-}
-
-/** People on the same care team as this account, with the senior that links them. */
-function teamMates(me: AccountRecord): Map<string, { account: AccountRecord; seniorName: string }> {
-  const found = new Map<string, { account: AccountRecord; seniorName: string }>();
-  for (const seniorId of seniorsOf(me)) {
-    const senior = store.state.seniors.find((item) => item.id === seniorId);
-    const add = (account: AccountRecord | undefined) => {
-      if (!account || account.id === me.id || account.disabled || !dmRoleOf(account)) return;
-      if (!found.has(account.id)) found.set(account.id, { account, seniorName: senior?.name ?? '' });
-    };
-    for (const account of db.accounts) if (account.role === 'senior' && account.seniorIds.includes(seniorId)) add(account);
-    for (const member of db.memberships.filter((item) => item.seniorId === seniorId && item.status === 'active')) {
-      if (member.circleRole === 'primary' || member.circleRole === 'active_caregiver') add(db.accounts.find((item) => item.id === member.userId));
-    }
-    for (const riderId of senior?.riderIds ?? []) add(db.accounts.find((item) => item.role === 'rider' && item.riderId === riderId));
-  }
-  return found;
-}
-
-function connectionBetween(a: string, b: string): DmConnection | undefined {
-  return db.connections.find((item) => (item.senderId === a && item.receiverId === b) || (item.senderId === b && item.receiverId === a));
-}
 
 /** A rider and a caregiver or senior who have an open errand or emergency together skip the request step. */
 function hasActiveBooking(a: AccountRecord, b: AccountRecord): boolean {
@@ -114,24 +77,25 @@ function threadFor(connection: DmConnection, myId: string): DmThread | null {
     lastMessage: last ? { text: last.text, at: last.at, fromMe: last.senderId === myId } : undefined,
     unread: messages.filter((item) => item.senderId !== myId && !item.readAt).length,
     auto: connection.auto,
+    since: connection.respondedAt ?? connection.createdAt,
   };
 }
 
-/** Tells the other people on a person's accepted chats when they come online or go offline. */
-/** Anyone on the same care team may call each other; no chat request is needed first. */
+/** Calls are open to the care team and to anyone with an accepted chat. A request alone does not allow ringing. */
 onCallGate((callerId, calleeId) => {
   const caller = accountById(callerId);
   const callee = accountById(calleeId);
   if (!caller || !callee || caller.disabled || callee.disabled || !dmRoleOf(caller) || !dmRoleOf(callee)) return null;
-  if (!teamMates(caller).has(calleeId)) return null;
   const connection = connectionBetween(callerId, calleeId);
   if (connection?.status === 'blocked') return null;
+  if (connection?.status !== 'accepted' && !teamMates(caller).has(calleeId)) return null;
   return { callerName: caller.name, callerRole: dmRoleOf(caller) ?? 'caregiver' };
 });
 onCallPush((calleeId, callerName, video, callId) => {
   sendPush(calleeId, `${callerName} is calling`, `Open ElderCare to answer the ${video ? 'video' : 'voice'} call`, { type: 'call', callId });
 });
 
+/** Tells the other people on a person's accepted chats when they come online or go offline. */
 onDmPresence((userId, online) => {
   for (const connection of db.connections) {
     if (connection.status !== 'accepted') continue;
@@ -140,28 +104,92 @@ onDmPresence((userId, online) => {
   }
 });
 
-/** People on the same care team, with any existing connection. This is who the Message button can reach. */
+/** Whether one account may find the other and send it a request: another role, or already on the same team. */
+function canReach(me: AccountRecord, other: AccountRecord, mates: Map<string, unknown>): boolean {
+  const mine = dmRoleOf(me);
+  const theirs = dmRoleOf(other);
+  if (!mine || !theirs || other.id === me.id || other.disabled) return false;
+  return mine !== theirs || mates.has(other.id) || Boolean(connectionBetween(me.id, other.id));
+}
+
+/** What one account is shown about another. No phone, email, address or health detail is ever included. */
+function personFor(me: AccountRecord, account: AccountRecord, mates: Map<string, { seniorName: string }>): DmPerson {
+  const role = dmRoleOf(account)!;
+  const connection = connectionBetween(me.id, account.id);
+  const status = connection ? (connection.status === 'declined' ? 'pending' : connection.status) : undefined;
+  const mate = mates.get(account.id);
+  const context = mate?.seniorName
+    ? role === 'senior'
+      ? mate.seniorName
+      : `${role === 'caregiver' ? 'Caregiver' : 'Rider'} for ${mate.seniorName}`
+    : account.city;
+  const rider = account.riderId ? store.state.riders.find((item) => item.id === account.riderId) : undefined;
+  return {
+    id: account.id,
+    name: account.name,
+    role,
+    context,
+    city: account.city,
+    connectionId: connection?.id,
+    status,
+    direction: connection ? (connection.receiverId === me.id ? 'incoming' : 'outgoing') : undefined,
+    online: isUserOnline(account.id),
+    photo: account.photo,
+    riderId: account.riderId,
+    seniorIds: role === 'senior' ? account.seniorIds : undefined,
+    riderCleared: rider ? rider.clearanceStatus === 'cleared' : undefined,
+    canCall: Boolean(mate) || connection?.status === 'accepted',
+    onMyCareTeam: me.role === 'senior' && role === 'caregiver' ? me.seniorIds.some((id) => seniorsOf(account).includes(id)) : undefined,
+  };
+}
+
+/** My people: the care team, plus everyone I have a chat or a request with. The Message and Call buttons use this. */
 dmRouter.get(
   '/people',
   route((req, res) => {
     const me = req.user!.account;
-    const people: DmPerson[] = [];
-    for (const { account, seniorName } of teamMates(me).values()) {
-      const role = dmRoleOf(account)!;
-      const connection = connectionBetween(me.id, account.id);
-      if (connection?.status === 'blocked') continue;
-      people.push({
-        id: account.id,
-        name: account.name,
-        role,
-        context: role === 'caregiver' ? `Caregiver for ${seniorName}` : role === 'rider' ? `Rider for ${seniorName}` : seniorName,
-        connectionId: connection?.id,
-        status: connection ? (connection.status === 'declined' ? 'pending' : connection.status) : undefined,
-        online: isUserOnline(account.id),
-        photo: account.photo,
-      });
+    const mates = teamMates(me);
+    const ids = new Set(mates.keys());
+    for (const item of db.connections) {
+      if (item.senderId === me.id) ids.add(item.receiverId);
+      else if (item.receiverId === me.id && item.status !== 'declined') ids.add(item.senderId);
     }
+    const people = [...ids]
+      .map((id) => accountById(id))
+      .filter((account): account is AccountRecord => Boolean(account) && !account!.disabled && Boolean(dmRoleOf(account!)))
+      .map((account) => personFor(me, account, mates))
+      .filter((person) => person.status !== 'blocked');
     res.json({ people });
+  }),
+);
+
+/**
+ * Find & Connect: everyone in the other roles with a verified, active account, searchable by name, area and
+ * whether they are online now.
+ */
+dmRouter.get(
+  '/directory',
+  route((req, res) => {
+    const me = req.user!.account;
+    const myRole = dmRoleOf(me);
+    if (!myRole) throw new HttpError(403, 'Your account type cannot use chat');
+    const name = String(req.query.q ?? '').trim().toLowerCase();
+    const city = String(req.query.city ?? '').trim().toLowerCase();
+    const role = String(req.query.role ?? '');
+    const onlineOnly = req.query.online === '1';
+    const mates = teamMates(me);
+    const found = db.accounts
+      .filter((account) => {
+        const theirs = dmRoleOf(account);
+        if (!theirs || theirs === myRole || account.disabled || account.id === me.id) return false;
+        if (role && theirs !== role) return false;
+        if (name && !account.name.toLowerCase().includes(name)) return false;
+        if (city && !account.city?.toLowerCase().includes(city)) return false;
+        if (onlineOnly && !isUserOnline(account.id)) return false;
+        return connectionBetween(me.id, account.id)?.status !== 'blocked';
+      })
+      .sort((a, b) => Number(isUserOnline(b.id)) - Number(isUserOnline(a.id)) || a.name.localeCompare(b.name));
+    res.json({ people: found.slice(0, DIRECTORY_PAGE).map((account) => personFor(me, account, mates)), more: found.length > DIRECTORY_PAGE });
   }),
 );
 
@@ -170,11 +198,12 @@ dmRouter.get(
   '/threads',
   route((req, res) => {
     const myId = req.user!.id;
+    syncBookingConnections();
     const threads = db.connections
       .filter((item) => (item.senderId === myId || item.receiverId === myId) && item.status !== 'blocked')
       .map((item) => threadFor(item, myId))
       .filter((item): item is DmThread => item !== null)
-      .sort((a, b) => (b.lastMessage?.at ?? '').localeCompare(a.lastMessage?.at ?? ''));
+      .sort((a, b) => (b.lastMessage?.at ?? b.since).localeCompare(a.lastMessage?.at ?? a.since));
     res.json({
       chats: threads.filter((item) => item.status === 'accepted'),
       requests: threads.filter((item) => item.status === 'pending' && item.direction === 'incoming'),
@@ -184,7 +213,19 @@ dmRouter.get(
   }),
 );
 
-/** Sends a chat request with a first message. Two people with an active booking together are connected at once. */
+/** Tells the person who asked that the answer is yes. Both chat lists refresh at once. */
+function announceAccepted(connection: DmConnection, me: { id: string; name: string }, otherId: string): void {
+  linkCareTeams();
+  emitToUser(otherId, 'dm:accepted', { connectionId: connection.id, by: { id: me.id, name: me.name } });
+  sendPush(otherId, 'Request accepted', `${me.name} accepted your request`, { type: 'dm-accepted', connectionId: connection.id });
+  emitToUser(me.id, 'dm:threads', {});
+  emitToUser(otherId, 'dm:threads', {});
+}
+
+/**
+ * One tap sends a connection request; a first message is optional. Two people with an active booking together
+ * are connected at once, and asking someone who already asked you accepts theirs.
+ */
 dmRouter.post(
   '/requests',
   route((req, res) => {
@@ -192,17 +233,27 @@ dmRouter.post(
     const myRole = dmRoleOf(me);
     if (!myRole) throw new HttpError(403, 'Your account type cannot use chat');
     const other = accountById(String(req.body?.receiverId ?? ''));
-    const mates = teamMates(me);
-    if (!other || !mates.has(other.id)) throw new HttpError(403, 'You can only message people on your care team');
-    const text = textOf(req.body?.text);
+    if (!other || !canReach(me, other, teamMates(me))) throw new HttpError(404, 'This person is not available to connect with');
+    const text = String(req.body?.text ?? '').trim() ? textOf(req.body.text) : '';
 
     const existing = connectionBetween(me.id, other.id);
     if (existing?.status === 'blocked') throw new HttpError(403, 'You cannot message this person');
     if (existing?.status === 'accepted') return void res.json({ connectionId: existing.id, status: 'accepted' });
+    if (existing && existing.receiverId === me.id) {
+      existing.status = 'accepted';
+      existing.respondedAt = new Date().toISOString();
+      if (text) addMessage(existing, me.id, text);
+      announceAccepted(existing, me, other.id);
+      return void res.json({ connectionId: existing.id, status: 'accepted' });
+    }
     // A declined request quietly looks the same as a pending one, so it cannot be used to pester.
     if (existing) return void res.json({ connectionId: existing.id, status: 'pending' });
 
     const auto = hasActiveBooking(me, other);
+    // Declined ones count too, so declining does not hand the sender a fresh slot.
+    if (!auto && db.connections.filter((item) => item.senderId === me.id && item.status !== 'accepted').length >= MAX_WAITING_REQUESTS) {
+      throw new HttpError(429, 'You have many requests waiting. Wait for some to be answered before sending more.');
+    }
     const connection: DmConnection = {
       id: newId('con'),
       senderId: me.id,
@@ -215,12 +266,12 @@ dmRouter.post(
       respondedAt: auto ? new Date().toISOString() : undefined,
     };
     db.connections.push(connection);
-    const message = addMessage(connection, me.id, text);
+    const message = text ? addMessage(connection, me.id, text) : undefined;
 
     const label = `${myRole === 'caregiver' ? 'Caregiver' : myRole === 'senior' ? 'Senior' : 'Rider'} ${me.name}`;
     emitToUser(other.id, auto ? 'dm:message' : 'dm:request', { connectionId: connection.id, message, from: { id: me.id, name: me.name, role: myRole } });
     emitToUser(me.id, 'dm:threads', {});
-    sendPush(other.id, auto ? me.name : 'New message request', auto ? text : `${label} sent you a message request`, { type: auto ? 'dm' : 'dm-request', connectionId: connection.id });
+    sendPush(other.id, auto ? me.name : 'New connection request', auto ? text || `${label} is connected with you` : `${label} wants to connect`, { type: auto ? 'dm' : 'dm-request', connectionId: connection.id });
     res.status(201).json({ connectionId: connection.id, status: connection.status, message });
   }),
 );
@@ -232,24 +283,74 @@ function respond(action: 'accept' | 'decline' | 'block') {
     if (action === 'block') {
       connection.status = 'blocked';
       connection.blockedBy = me.id;
+      unlinkCareTeams(connection);
     } else {
       if (connection.receiverId !== me.id) throw new HttpError(403, 'Only the person who received the request can answer it');
       if (connection.status !== 'pending') throw new HttpError(409, 'This request has already been answered');
       connection.status = action === 'accept' ? 'accepted' : 'declined';
     }
     connection.respondedAt = new Date().toISOString();
-    if (action === 'accept') {
-      emitToUser(otherId, 'dm:accepted', { connectionId: connection.id, by: { id: me.id, name: me.name } });
-      sendPush(otherId, 'Message request accepted', `${me.name} accepted your message request`, { type: 'dm-accepted', connectionId: connection.id });
+    if (action === 'accept') announceAccepted(connection, me, otherId);
+    else {
+      emitToUser(me.id, 'dm:threads', {});
+      emitToUser(otherId, 'dm:threads', {});
     }
-    emitToUser(me.id, 'dm:threads', {});
-    emitToUser(otherId, 'dm:threads', {});
     res.json({ ok: true, status: connection.status });
   });
 }
 dmRouter.post('/connections/:id/accept', respond('accept'));
 dmRouter.post('/connections/:id/decline', respond('decline'));
 dmRouter.post('/connections/:id/block', respond('block'));
+
+/**
+ * The senior, and only the senior, takes a connected caregiver off their care team or puts them back. Accepting a
+ * request adds them in the first place.
+ */
+function careTeamPair(req: { user?: { id: string; account: AccountRecord }; params: Record<string, unknown> }) {
+  const me = req.user!.account;
+  const seniorId = me.seniorIds[0];
+  if (me.role !== 'senior' || !seniorId) throw new HttpError(403, 'Only the senior can change their care team');
+  const { connection, otherId } = mustOwn(me.id, String(req.params.id));
+  const other = accountById(otherId);
+  if (connection.status !== 'accepted' || !other || dmRoleOf(other) !== 'caregiver') {
+    throw new HttpError(409, 'Connect with a caregiver first, then add them to your care team');
+  }
+  return { me, seniorId, other };
+}
+
+function careTeamChanged(seniorId: string, caregiverId: string, seniorUserId: string): void {
+  for (const id of [caregiverId, seniorUserId]) {
+    emitToUser(id, 'care:changed', { seniorId });
+    emitToUser(id, 'dm:threads', {});
+  }
+}
+
+dmRouter.post(
+  '/connections/:id/care-team',
+  route((req, res) => {
+    const { me, seniorId, other } = careTeamPair(req);
+    if (!caregiversOf(seniorId).some((item) => item.id === other.id)) {
+      const hasPrimary = caregiversOf(seniorId).some((item) => (membershipFor(item.id, seniorId)?.circleRole ?? 'primary') === 'primary');
+      const membership = setMembership({ seniorId, userId: other.id, circleRole: hasPrimary ? 'active_caregiver' : 'primary' });
+      audit(req.user, 'circle.add_by_senior', 'membership', membership.id, seniorId, membership.circleRole);
+      careTeamChanged(seniorId, other.id, me.id);
+    }
+    res.status(201).json({ seniorId, caregiverId: other.id });
+  }),
+);
+
+dmRouter.delete(
+  '/connections/:id/care-team',
+  route((req, res) => {
+    const { me, seniorId, other } = careTeamPair(req);
+    const membership = membershipFor(other.id, seniorId);
+    if (!membership || other.seniorIds.includes(seniorId)) throw new HttpError(409, 'This caregiver set up your profile. Ask an administrator to remove them.');
+    membership.status = 'revoked';
+    audit(req.user, 'circle.remove_by_senior', 'membership', membership.id, seniorId, membership.circleRole);
+    careTeamChanged(seniorId, other.id, me.id);
+    res.json({ seniorId, caregiverId: other.id });
+  }),
+);
 
 /** Messages in one conversation, oldest first. Reading them marks the other person's messages as seen. */
 dmRouter.get(

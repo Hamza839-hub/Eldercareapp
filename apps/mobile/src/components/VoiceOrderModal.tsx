@@ -10,6 +10,7 @@ import { useDm } from '../state/dm';
 import { useVoiceInput } from '../lib/voice';
 import { pickOrderPhoto } from '../lib/orderPhoto';
 import { Button, Loading } from './ui';
+import { PaymentChoice, type Payment } from './PaymentChoice';
 import { colors, spacing, rd, inkOn } from '../styles';
 
 interface Item { name: string; quantity: string; kind: 'grocery' | 'medicine' | 'task' }
@@ -34,7 +35,7 @@ export function VoiceOrderModal({ visible, seniorId, onClose, onClassic }: { vis
   const [draft, setDraft] = useState<Draft | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [photo, setPhoto] = useState<string | null>(null);
-  const [payment, setPayment] = useState<'cod' | 'family_card'>('cod');
+  const [payment, setPayment] = useState<Payment>('cod');
   const [problem, setProblem] = useState('');
   const [route, setRoute] = useState<'rider' | 'caregiver'>('rider');
   const [requestId, setRequestId] = useState('');
@@ -224,18 +225,7 @@ export function VoiceOrderModal({ visible, seniorId, onClose, onClassic }: { vis
                 </View>
               ) : null}
 
-              {route === 'rider' ? <View style={styles.block}>
-                <Text style={styles.blockTitle}>How will you pay?</Text>
-                {([['cod', 'Cash on delivery', 'Pay the rider when they arrive. The order goes out now.'], ['family_card', 'Ask my family to pay by card', 'A caregiver approves first. Then a rider is asked.']] as const).map(([key, title, hint]) => (
-                  <TouchableOpacity key={key} style={[styles.choice, payment === key && styles.choiceOn]} onPress={() => setPayment(key)} accessibilityRole="radio" accessibilityState={{ selected: payment === key }}>
-                    <MaterialIcons name={payment === key ? 'radio-button-checked' : 'radio-button-unchecked'} size={26} color={payment === key ? colors.blue : colors.muted} />
-                    <View style={styles.grow}>
-                      <Text style={styles.choiceTitle}>{title}</Text>
-                      <Text style={styles.blockHint}>{hint}</Text>
-                    </View>
-                  </TouchableOpacity>
-                ))}
-              </View> : null}
+              {route === 'rider' ? <PaymentChoice value={payment} onChange={setPayment} /> : null}
 
               {problem ? <Text style={styles.problem} accessibilityRole="alert">{problem}</Text> : null}
               <Text style={styles.question}>{route === 'rider' ? 'Send this to a rider and your caregiver?' : 'Send this to your caregiver?'}</Text>
@@ -250,7 +240,7 @@ export function VoiceOrderModal({ visible, seniorId, onClose, onClassic }: { vis
               <Text style={styles.stageTitle} accessibilityLiveRegion="polite">{stage.title}</Text>
               {stage.hint ? <Text style={styles.example}>{stage.hint}</Text> : null}
               <Text style={styles.heard}>{items.map((item) => `${item.name} – ${item.quantity}`).join(', ')}</Text>
-              <Text style={styles.heard}>{route === 'rider' ? (payment === 'cod' ? 'Pay the rider in cash on delivery. ' : 'Your family will pay by card. ') : ''}Your caregiver was told about this.</Text>
+              <Text style={styles.heard}>{route === 'rider' ? (payment === 'cod' ? 'You pay cash after you approve the bill. ' : 'You pay by card after you approve the bill. ') : ''}Your caregiver was told about this.</Text>
               <Button title="Done" onPress={close} />
             </View>
           ) : null}

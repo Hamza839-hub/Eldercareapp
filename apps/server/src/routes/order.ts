@@ -116,15 +116,15 @@ function caregiversOf(seniorId: string) {
   return db.memberships
     .filter((item) => item.seniorId === seniorId && item.status === 'active' && (item.circleRole === 'primary' || item.circleRole === 'active_caregiver'))
     .map((item) => db.accounts.find((account) => account.id === item.userId))
-    .filter((account): account is NonNullable<typeof account> => Boolean(account) && !account!.disabled && account!.role === 'payer');
+    .filter((account): account is NonNullable<typeof account> => Boolean(account) && !account!.disabled && (account!.role === 'payer' || account!.role === 'caregiver'));
 }
 const seniorAccounts = (seniorId: string) => db.accounts.filter((account) => account.role === 'senior' && account.seniorIds.includes(seniorId) && !account.disabled);
 
 /** Tells the senior and every caregiver (the family copy), by push and live. */
-export function tellEveryone(request: ConciergeRequest, title: string, body: string): void {
+export function tellEveryone(request: ConciergeRequest, title: string, body: string, kind: 'order' | 'job' = 'order'): void {
   const people = [...seniorAccounts(request.seniorId), ...caregiversOf(request.seniorId)];
   for (const person of people) {
-    sendPush(person.id, title, body, { type: 'order', requestId: request.id });
+    sendPush(person.id, title, body, { type: kind, requestId: request.id });
     emitToUser(person.id, 'order:update', { requestId: request.id, status: request.status, message: body });
   }
   store.addFeed({ seniorId: request.seniorId, category: 'rider', title, description: body, actor: 'Concierge' });
@@ -227,7 +227,7 @@ orderRouter.post(
     assertCapability(req.user, seniorId, 'request_services');
     const items = cleanItems(req.body?.items);
     if (items.length === 0) throw new HttpError(400, 'The list is empty');
-    const payment = req.body?.payment === 'family_card' ? 'family_card' : 'cod';
+    const payment = req.body?.payment === 'card' || req.body?.payment === 'family_card' ? (req.body.payment as 'card' | 'family_card') : 'cod';
     const notes = clean(req.body?.notes, 200);
     const photo = typeof req.body?.photo === 'string' && req.body.photo.startsWith('data:image/') ? req.body.photo : undefined;
     if (photo && photo.length > MAX_PHOTO_CHARS) throw new HttpError(413, 'That photo is too large. Take it again a little further away.');
@@ -235,9 +235,6 @@ orderRouter.post(
     const route: 'caregiver' | 'rider' = req.body?.route === 'caregiver' ? 'caregiver' : 'rider';
     const urgent = req.body?.urgent === true;
     const category = clean(req.body?.category, 20) || (shopping ? 'groceries' : 'other');
-    const price = shopping ? db.servicePrices.grocery : (db.servicePrices.errand ?? db.servicePrices.grocery);
-    if (typeof price !== 'number') throw new HttpError(400, 'No price is set for this kind of request yet. An administrator needs to set it.');
-
     const names = items.slice(0, 3).map((item) => item.name).join(', ') + (items.length > 3 ? ` +${items.length - 3} more` : '');
     const title = `${urgent ? 'URGENT · ' : ''}${shopping ? 'Order' : 'Request'}: ${names}`;
     const request: ConciergeRequest = {
@@ -246,10 +243,12 @@ orderRouter.post(
       seniorId,
       title,
       description: `${items.map((item) => `${item.name} – ${item.quantity}`).join('\n')}${notes ? `\nNote: ${notes}` : ''}`,
-      estimatedAmount: price,
+      estimatedAmount: 0,
+      riderBills: route === 'rider',
       status: 'DRAFT_PENDING_APPROVAL',
       items,
       payment,
+      createdBy: req.user!.id,
       need: { category, route, urgent },
       ...(photo ? { prescriptionPhoto: photo } : {}),
       safeEntryPin: String(randomInt(1000, 10000)),
@@ -262,16 +261,12 @@ orderRouter.post(
       // Needs family, not a rider: the caregivers are told and decide what to do. No rider is asked.
       for (const person of caregiversOf(seniorId)) sendPush(person.id, `${urgent ? 'URGENT: ' : ''}${req.user!.name} needs help`, listText(items), { type: 'request', requestId: request.id });
       tellEveryone(request, `${urgent ? 'URGENT: ' : ''}Request sent to your caregiver`, `${req.user!.name} asked for: ${listText(items)}. A caregiver will take it from here.`);
-    } else if (payment === 'cod') {
-      // The senior pays the rider in cash at the door, so no card hold is needed and the rider is asked at once.
-      store.advanceRequest(request.id, 'PAYER_APPROVE', `Cash on delivery chosen by ${req.user!.name}. No card was charged.`);
-      tellEveryone(request, 'New order sent', `${req.user!.name} confirmed an order (${listText(items)}). Paying cash on delivery. Finding the nearest rider.`);
-      dispatchOrder(request.id);
     } else {
-      // A caregiver approves and pays by card first, as for every other request. The rider is asked after that.
-      for (const person of caregiversOf(seniorId)) sendPush(person.id, 'Order needs your card', `${req.user!.name} asked for: ${listText(items)}`, { type: 'request', requestId: request.id });
-      tellEveryone(request, 'Order waiting for family', `${req.user!.name} confirmed an order (${listText(items)}). A caregiver needs to approve and pay by card.`);
+      // The rider is asked at once. The price is approved later, when they send the bill and slip.
+      store.advanceRequest(request.id, 'PAYER_APPROVE', `Order placed by ${req.user!.name}.`);
+      tellEveryone(request, `${req.user!.name} placed an order`, listText(items), 'job');
+      dispatchOrder(request.id);
     }
-    res.status(201).json({ id: request.id, status: request.status, payment, riderId: request.riderId ?? null });
+    res.status(201).json({ id: request.id, title: request.title, estimatedAmount: request.estimatedAmount, status: request.status, payment, riderId: request.riderId ?? null });
   }),
 );

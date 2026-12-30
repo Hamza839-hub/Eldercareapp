@@ -16,6 +16,7 @@ import { dispatchRouter } from './dispatch.js';
 import { familyRouter } from './family.js';
 import { chatRouter } from './chat.js';
 import { dmRouter } from './dm.js';
+import { syncBookingConnections } from '../chat/links.js';
 import { aiRouter } from './ai.js';
 import { orderRouter } from './order.js';
 import { locationRouter } from './location.js';
@@ -60,6 +61,16 @@ apiRouter.get('/payments/return', (req, res) => {
 /** Everything below requires a signed-in account. */
 apiRouter.use(authenticate);
 
+/** A change that assigns a rider or books a caregiver opens their chats straight away. */
+apiRouter.use((req, res, next) => {
+  if (req.method !== 'GET') {
+    res.on('finish', () => {
+      if (res.statusCode < 400) syncBookingConnections();
+    });
+  }
+  next();
+});
+
 /** Snapshot for the signed-in account: only the records that account may see. */
 apiRouter.get('/bootstrap', (req, res) => {
   res.json(visibleState(req.user!));
@@ -78,7 +89,7 @@ apiRouter.use('/concierge', conciergeRouter);
 apiRouter.use('/location', locationRouter);
 apiRouter.use('/live', liveRouter);
 apiRouter.use('/dispatch', requireRole('admin', 'rider'), dispatchRouter);
-apiRouter.use('/payments', requireRole('admin', 'payer', 'approver'), paymentsRouter);
+apiRouter.use('/payments', requireRole('admin', 'payer', 'approver', 'senior', 'caregiver'), paymentsRouter);
 apiRouter.use('/sos', sosRouter);
 apiRouter.use('/shifts', shiftsRouter);
 apiRouter.use('/trips', tripsRouter);

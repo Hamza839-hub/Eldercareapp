@@ -1,7 +1,7 @@
 import { themed } from '../../theme';
 import { showOnMap } from '../../components/PlaceMap';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import type { ChatMessage } from '@eldercare/shared';
 import { apiCall } from '../../api/client';
@@ -108,7 +108,7 @@ export function ChatScreen() {
   if (!seniorId) {
     return (
       <Screen title="Chat" subtitle="Talk with your care team">
-        <Text style={styles.hint}>{role === 'rider' ? 'Join a care team from Profile to chat with the family.' : 'Chat opens once a senior is linked to your account.'}</Text>
+        <Text style={styles.hint}>{role === 'rider' ? 'The team chat opens once you are on a job. Use Find & Connect to message someone now.' : 'Chat opens once a senior is linked to your account.'}</Text>
       </Screen>
     );
   }
@@ -158,6 +158,7 @@ export function ChatScreen() {
                   <Text style={[styles.meta, mine && !pin && styles.metaMine]}>
                     <Text style={styles.strong}>{mine ? 'You' : message.senderName}</Text> · {ROLE_LABEL[message.senderRole]} · {timeOf(message.at)}
                   </Text>
+                  {message.photo ? <Image source={{ uri: message.photo }} style={{ width: 220, height: 220, borderRadius: 8 }} resizeMode="contain" accessibilityLabel="Receipt photo" /> : null}
                   {message.kind === 'location' && message.location ? (
                     <TouchableOpacity
                       style={styles.place}

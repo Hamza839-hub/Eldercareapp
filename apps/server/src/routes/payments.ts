@@ -4,7 +4,7 @@ import { db } from '../db.js';
 import { HttpError, route } from '../http.js';
 import { store } from '../store.js';
 import { assertRequestAccess, visibleState } from '../auth/access.js';
-import { assertCapability } from '../auth/circle.js';
+import { assertCanPay } from '../auth/circle.js';
 import {
   cancelHold,
   captureHold,
@@ -22,8 +22,17 @@ import {
   toCents,
 } from '../integrations/stripe.js';
 import { dispatchOrder } from './order.js';
+import { approveBill, assertBillPayer, markPaid } from './bills.js';
+import { sendPush } from '../integrations/push.js';
 
 export const paymentsRouter = Router();
+
+/** Seniors and caregivers only pay their own requests by card; the hold and capture tools stay with payers. */
+paymentsRouter.use((req, _res, next) => {
+  const payerOnly = ['/customer', '/intent', '/hold', '/capture', '/ledger'].includes(req.path);
+  if (payerOnly && (req.user?.role === 'senior' || req.user?.role === 'caregiver')) return next(new HttpError(403, 'Your account cannot perform this action'));
+  next();
+});
 
 /**
  * The one place a verified card hold approves a request: the hold is saved, the request moves to HOLD_AUTHORIZED, and an
@@ -33,7 +42,10 @@ export function applyHold(request: ConciergeRequest, paymentIntentId: string, am
   recordHold(request.id, paymentIntentId, amount, sessionId);
   store.advanceRequest(request.id, 'PAYER_APPROVE', note);
   if (request.items) dispatchOrder(request.id);
+  else if (request.payment === 'card' && request.sentTo?.accountId) sendPush(request.sentTo.accountId, 'Paid job for you', request.title, { type: 'job', requestId: request.id });
 }
+
+const billAwaitingCard = (request: ConciergeRequest) => Boolean(request.bill) && !request.bill!.paidAt && (request.status === 'RECEIPT_PENDING_VERIFY' || request.status === 'PAYMENT_CAPTURING');
 
 interface Verdict { state: 'pending' | 'paid' | 'expired' | 'failed'; requestId: string; requestStatus?: string; amount?: number; message?: string }
 
@@ -42,7 +54,7 @@ interface Verdict { state: 'pending' | 'paid' | 'expired' | 'failed'; requestId:
  * Idempotent: a session that was already applied just reports paid. Everything up to applyHold() is synchronous after
  * the read from Stripe, so two overlapping checks can never apply the same session twice.
  */
-async function settleSession(request: ConciergeRequest, session: Awaited<ReturnType<typeof retrieveCheckoutSession>>): Promise<Verdict> {
+async function settleSession(request: ConciergeRequest, session: Awaited<ReturnType<typeof retrieveCheckoutSession>>, payerName: string): Promise<Verdict> {
   const applied = db.holds.find((item) => item.sessionId === session.id);
   if (applied) return { state: 'paid', requestId: request.id, requestStatus: request.status, amount: applied.amount };
   if (session.status === 'open') return { state: 'pending', requestId: request.id };
@@ -53,7 +65,7 @@ async function settleSession(request: ConciergeRequest, session: Awaited<ReturnT
   if (!intent || intent.status !== 'requires_capture') {
     return { state: 'failed', requestId: request.id, message: `The card hold did not go through (status: ${intent?.status ?? 'unknown'}). Try again.` };
   }
-  if (request.status !== 'DRAFT_PENDING_APPROVAL') {
+  if (request.riderBills ? !billAwaitingCard(request) : request.status !== 'DRAFT_PENDING_APPROVAL') {
     // Approved by someone else, or canceled while the customer was paying: do not keep money held for nothing.
     await cancelHold(intent.id);
     throw new HttpError(409, 'This request is no longer waiting for payment, so the hold was released.');
@@ -63,6 +75,14 @@ async function settleSession(request: ConciergeRequest, session: Awaited<ReturnT
     throw new HttpError(409, 'The held amount does not match this request, so the hold was released. Try again.');
   }
   const held = intent.amount / 100;
+  if (request.riderBills) {
+    // The bill is final, so the card is charged now, not just held.
+    await captureHold(intent.id, held);
+    recordHold(request.id, intent.id, held, session.id);
+    approveBill(request, 'card', payerName);
+    markPaid(request);
+    return { state: 'paid', requestId: request.id, requestStatus: request.status, amount: held };
+  }
   applyHold(request, intent.id, held, `Card hold of $${held.toFixed(2)} placed with Stripe Checkout.`, session.id);
   return { state: 'paid', requestId: request.id, requestStatus: request.status, amount: held };
 }
@@ -78,8 +98,9 @@ paymentsRouter.post(
     const request = store.state.requests.find((item) => item.id === String(req.body?.requestId ?? ''));
     if (!request) throw new HttpError(404, 'Request not found');
     assertRequestAccess(req.user, request.seniorId, request.riderId);
-    if (req.user!.role !== 'admin') assertCapability(req.user, request.seniorId, 'spending');
-    if (request.status !== 'DRAFT_PENDING_APPROVAL') throw new HttpError(409, 'This request is not waiting for payment');
+    if (request.riderBills) assertBillPayer(req.user, request);
+    else if (req.user!.role !== 'admin') assertCanPay(req.user, request);
+    if (request.riderBills ? !billAwaitingCard(request) : request.status !== 'DRAFT_PENDING_APPROVAL') throw new HttpError(409, 'This request is not waiting for payment');
     if (db.holds.some((item) => item.requestId === request.id)) throw new HttpError(409, 'A card hold is already in place for this request');
 
     // Look at this request's earlier sessions first: one that is still open is resumed, and one that was paid but never
@@ -87,7 +108,7 @@ paymentsRouter.post(
     for (const prior of db.checkoutSessions.filter((item) => item.requestId === request.id).slice(-3).reverse()) {
       try {
         const earlier = await retrieveCheckoutSession(prior.sessionId);
-        const verdict = await settleSession(request, earlier);
+        const verdict = await settleSession(request, earlier, req.user!.name);
         if (verdict.state === 'paid') {
           res.json({ alreadyPaid: true, requestId: request.id, requestStatus: request.status });
           return;
@@ -135,9 +156,10 @@ paymentsRouter.post(
     const request = store.state.requests.find((item) => item.id === session.metadata.requestId);
     if (!request) throw new HttpError(404, 'This payment does not belong to any request');
     assertRequestAccess(req.user, request.seniorId, request.riderId);
-    if (req.user!.role !== 'admin') assertCapability(req.user, request.seniorId, 'spending');
+    if (request.riderBills) assertBillPayer(req.user, request);
+    else if (req.user!.role !== 'admin') assertCanPay(req.user, request);
 
-    res.json(await settleSession(request, session));
+    res.json(await settleSession(request, session, req.user!.name));
   }),
 );
 
@@ -240,6 +262,7 @@ paymentsRouter.post(
     const request = store.state.requests.find((item) => item.id === String(req.body?.requestId));
     if (!request) throw new HttpError(404, 'Request not found');
     assertRequestAccess(req.user, request.seniorId, request.riderId);
+    if (request.riderBills) throw new HttpError(409, 'This order is paid from the rider bill');
     const exactAmount = Number(req.body?.amount ?? request.receiptTotal ?? request.estimatedAmount);
     if (!Number.isFinite(exactAmount) || exactAmount <= 0) throw new HttpError(400, 'A positive capture amount is required');
 

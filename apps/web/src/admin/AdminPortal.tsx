@@ -18,6 +18,7 @@ import { FamilyMap } from './FamilyMap';
 import { RiderRadar } from './RiderRadar';
 // The console's own styles. Loaded only when an administrator opens it, so the other portals are not touched.
 import '../styles.legacy.css';
+import './responsive.css';
 
 const nav: NavItem[] = [
   { to: '/admin/overview', label: 'Overview', icon: <LayoutDashboard size={18} /> },
@@ -628,7 +629,7 @@ function Finance() {
 
 type AuditEntry = { id?: string; at?: string; actorName?: string; actorRole?: string; action: string; resourceType?: string; resourceId?: string; seniorId?: string; detail?: string };
 
-/** Read-only trail of sensitive actions (invites, vault access, task and care changes). */
+/** Read-only trail of sensitive actions (care team changes, vault access, task and care changes). */
 function AuditLog() {
   const [entries, setEntries] = useState<AuditEntry[]>([]);
   const [total, setTotal] = useState(0);
@@ -649,7 +650,7 @@ function AuditLog() {
         <Button size="sm" variant="secondary" onClick={() => void load()}>Refresh</Button>
       </div>
       <div className="list">
-        {loaded && entries.length === 0 && <Empty title="No audit entries yet" hint="Actions such as invites and vault access appear here." />}
+        {loaded && entries.length === 0 && <Empty title="No audit entries yet" hint="Actions such as care team changes and vault access appear here." />}
         {entries.slice(0, 50).map((entry, index) => (
           <div className="list-item" key={entry.id ?? index}>
             <div className="item-main">
@@ -664,9 +665,7 @@ function AuditLog() {
   );
 }
 
-type OpenInvite = { code: string; role: string; circleRole: string | null; expiresAt: string };
-
-/** Admins create senior profiles and the one-time code the senior uses to create their own login. */
+/** Admins create senior profiles here; the senior's login for a profile is made on the People page. */
 function SeniorProfiles() {
   const { data, refresh } = useApp();
   const [name, setName] = useState('');
@@ -675,16 +674,6 @@ function SeniorProfiles() {
   const [allergies, setAllergies] = useState('');
   const [conditions, setConditions] = useState('');
   const [message, setMessage] = useState('');
-  const [invites, setInvites] = useState<Record<string, OpenInvite[]>>({});
-
-  const loadInvites = (seniorId: string) =>
-    apiRequest<{ invites: OpenInvite[] }>('GET', `/seniors/${seniorId}/invites`).then((result) =>
-      setInvites((current) => ({ ...current, [seniorId]: result?.invites ?? [] })),
-    );
-
-  useEffect(() => {
-    for (const senior of data.seniors) void loadInvites(senior.id);
-  }, [data.seniors]);
 
   const create = async (event: FormEvent) => {
     event.preventDefault();
@@ -695,19 +684,12 @@ function SeniorProfiles() {
     });
     if (result.error) return setMessage(result.error);
     setName(''); setRelation(''); setBloodType(''); setAllergies(''); setConditions('');
-    setMessage('Senior profile created. Create a login code below so they can sign up.');
+    setMessage('Senior profile created. To give them a login, add a senior on the People page and choose this profile.');
     await refresh();
   };
 
-  const seniorLoginCode = async (seniorId: string) => {
-    const result = await apiCall<OpenInvite>('POST', `/seniors/${seniorId}/invites`, { role: 'parent' });
-    if (result.error) return setMessage(result.error);
-    setMessage(`Senior login code: ${result.data?.code}. Share it with the senior; it works once.`);
-    await loadInvites(seniorId);
-  };
-
   return (
-    <Card title="Senior profiles" subtitle="Create a profile, then give the senior a one-time code to create their own login.">
+    <Card title="Senior profiles" subtitle="Create a profile here. To give the senior a login, add them on the People page and choose this profile.">
       <form className="stack" onSubmit={create}>
         <Field label="Full name"><input value={name} onChange={(event) => setName(event.target.value)} placeholder="Arthur Morgan" /></Field>
         <Field label="Relation shown in the app"><input value={relation} onChange={(event) => setRelation(event.target.value)} placeholder="Dad" /></Field>
@@ -723,11 +705,7 @@ function SeniorProfiles() {
             <div className="item-main">
               <strong>{senior.name}</strong>
               <small>{senior.id}</small>
-              {(invites[senior.id] ?? []).map((invite) => (
-                <small key={invite.code}>{invite.code} · {invite.role === 'parent' ? 'senior login' : invite.circleRole ?? 'member'} · expires {new Date(invite.expiresAt).toLocaleDateString()}</small>
-              ))}
             </div>
-            <Button size="sm" variant="secondary" onClick={() => void seniorLoginCode(senior.id)}>Senior login code</Button>
           </div>
         ))}
       </div>
@@ -735,51 +713,33 @@ function SeniorProfiles() {
   );
 }
 
-/** Estimated price per concierge service type. Requests cannot be created for a type without a price. */
-function ServicePrices() {
-  const TYPES = ['errand', 'grocery', 'bill', 'ride'] as const;
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState('');
-
-  useEffect(() => {
-    void apiRequest<{ prices: Record<string, number> }>('GET', '/admin/service-prices').then((result) => {
-      const next: Record<string, string> = {};
-      for (const type of TYPES) next[type] = result?.prices?.[type] !== undefined ? String(result.prices[type]) : '';
-      setValues(next);
-    });
-  }, []);
-
-  const save = async (event: FormEvent) => {
-    event.preventDefault();
-    const prices: Record<string, number> = {};
-    for (const type of TYPES) {
-      if (values[type] === '' || values[type] === undefined) continue;
-      const amount = Number(values[type]);
-      if (!Number.isFinite(amount) || amount < 0) { setMessage(`Price for ${type} must be 0 or more.`); return; }
-      prices[type] = amount;
-    }
-    const result = await apiCall('PUT', '/admin/service-prices', { prices });
-    setMessage(result.error ?? 'Prices saved.');
-  };
-
+/** Read-only record of what riders billed. Prices are never set or approved from here. */
+function OrderBills() {
+  const { data } = useApp();
+  const billed = data.requests.filter((item) => item.bill);
   return (
-    <Card title="Service prices" subtitle="Estimate used for each concierge request type (USD). Bills use the amount entered by the payer.">
-      <form className="stack" onSubmit={save}>
-        {TYPES.map((type) => (
-          <Field key={type} label={type[0].toUpperCase() + type.slice(1)}>
-            <input type="number" min={0} step="0.01" value={values[type] ?? ''} onChange={(event) => setValues({ ...values, [type]: event.target.value })} disabled={type === 'bill'} placeholder={type === 'bill' ? 'Entered per request' : '0.00'} />
-          </Field>
-        ))}
-        <Button type="submit">Save prices</Button>
-      </form>
-      {message ? <p className="hint">{message}</p> : null}
+    <Card title="Order bills" subtitle="Receipts, prices and payments, for audit and disputes. Read only.">
+      {billed.length === 0 ? <p>No bills yet.</p> : null}
+      {billed.map((item) => (
+        <details key={item.id}>
+          <summary>
+            {item.id} · {item.title} · ${item.bill!.total.toFixed(2)} · {item.bill!.method === 'card' ? 'Card' : item.bill!.method === 'cod' ? 'Cash on delivery' : 'Not approved'}
+            {item.bill!.issue ? ` · Disputed: ${item.bill!.issue}` : ''}
+          </summary>
+          <p>Items ${item.bill!.itemCost.toFixed(2)} + delivery ${item.bill!.deliveryFee.toFixed(2)}</p>
+          <p>Sent {new Date(item.bill!.submittedAt).toLocaleString()}{item.bill!.approvedAt ? ` · Approved by ${item.bill!.approvedBy}, ${new Date(item.bill!.approvedAt).toLocaleString()}` : ''}{item.bill!.paidAt ? ` · Paid ${new Date(item.bill!.paidAt).toLocaleString()}` : ''}{item.bill!.deliveredAt ? ` · Delivered ${new Date(item.bill!.deliveredAt).toLocaleString()}` : ''}</p>
+          <img src={item.bill!.slip} alt={`Receipt for ${item.title}`} style={{ maxWidth: 320, width: '100%' }} />
+        </details>
+      ))}
     </Card>
   );
 }
 
+
 type SmtpStatus = { configured: boolean; host: string | null; port: number; from: string | null; authenticated: boolean };
 
 /** Team: roles, email (SMTP) settings, and accounts. People sign themselves up, so the console does not invite anyone. */
+
 function Team() {
   const [accounts, setAccounts] = useState<Array<{ id: string; name: string; email: string; role: string }>>([]);
   const [smtp, setSmtp] = useState<SmtpStatus | null>(null);
@@ -840,7 +800,7 @@ function Team() {
         {testMessage ? <p className="hint">{testMessage}</p> : null}
       </Card>
       <div style={{ gridColumn: '1 / -1' }}><SeniorProfiles /></div>
-      <ServicePrices />
+      <OrderBills />
       <Card title="Accounts" subtitle="Everyone who has an account. People create their own accounts in the mobile app.">
         <div className="list">
           {accounts.length === 0 && <Empty title="No accounts yet" hint="Accounts appear here as people sign up." />}

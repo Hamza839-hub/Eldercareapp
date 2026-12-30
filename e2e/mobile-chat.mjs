@@ -17,8 +17,7 @@ const send = async (page, text) => {
   await page.locator('[aria-label="Send"]').click();
 };
 
-const made = await api('primary', 'POST', '/family-circles/rider-invite', { seniorId: SENIOR });
-await api('rider', 'POST', '/family-circles/rider-join', { code: made.code });
+await api('admin', 'PUT', `/admin/seniors/${SENIOR}/riders`, { riderIds: [(await api('rider', 'GET', '/auth/me')).user.riderId] });
 const riderId = (await api('rider', 'GET', '/auth/me')).user.riderId;
 
 const caregiver = await newPage(browser, 'mobile:chat:caregiver', PHONE);

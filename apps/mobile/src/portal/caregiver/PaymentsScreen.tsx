@@ -1,3 +1,4 @@
+import { BillCard, stageOf } from '../../components/BillCard';
 import { themed } from '../../theme';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -63,6 +64,13 @@ export function PaymentsScreen() {
             <StatRow label="Released back to your card" value={`$${ledger.totals.released.toFixed(2)}`} />
             <StatRow label="Currently on hold" value={`$${holdTotal.toFixed(2)}`} hint={`${pending.length} open request(s)`} />
           </Card>
+          {data.requests.some((item) => item.bill) ? <SectionTitle title="Order bills" hint="Receipt, price and how it was paid" /> : null}
+          {data.requests.filter((item) => item.bill).map((item) => (
+            <Card key={item.id}>
+              <Text style={styles.strong}>{item.title} · {stageOf(item)}</Text>
+              <BillCard request={item} />
+            </Card>
+          ))}
           <SectionTitle title="Completed charges" hint="Each charge is the exact receipt total" />
           {ledger.entries.map((entry) => (
             <Card key={entry.id}>

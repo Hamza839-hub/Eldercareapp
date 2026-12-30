@@ -1,7 +1,7 @@
 import { themed } from '../theme';
 import { StyleSheet, Text, View } from 'react-native';
 import type { DmRole } from '@eldercare/shared';
-import { colors, rd } from '../styles';
+import { colors, rd, spacing } from '../styles';
 
 export const DM_ROLE_LABEL: Record<DmRole, string> = { senior: 'Senior', caregiver: 'Caregiver', rider: 'Rider' };
 const TINT: Record<DmRole, { bg: string; fg: string }> = themed(() => ({
@@ -18,6 +18,20 @@ export function RoleTag({ role }: { role: DmRole }) {
     </View>
   );
 }
+
+/** Says out loud when chat is stale (offline, reconnecting, signed out) instead of failing silently. */
+export function ConnectionBanner({ problem }: { problem: string }) {
+  if (!problem) return null;
+  return (
+    <View style={bannerStyles.box} accessibilityRole="alert" accessibilityLiveRegion="polite">
+      <Text style={bannerStyles.text}>{problem}</Text>
+    </View>
+  );
+}
+const bannerStyles = themed(() => StyleSheet.create({
+  box: { backgroundColor: colors.redSoft, borderColor: colors.redLine, borderWidth: 1, borderRadius: rd(12), paddingHorizontal: spacing.md, paddingVertical: 10, marginBottom: spacing.sm },
+  text: { color: colors.red, fontSize: 14, fontWeight: '700' },
+}));
 
 /** The dot shown on a person: green when online. */
 export function OnlineDot({ online }: { online: boolean }) {

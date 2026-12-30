@@ -67,6 +67,7 @@ dispatchRouter.post(
     const rider = store.state.riders.find((item) => item.id === String(req.body?.riderId));
     if (!request || !rider) throw new HttpError(404, 'Request or rider not found');
     if (rider.clearanceStatus !== 'cleared') throw new HttpError(403, 'Rider is not cash-cleared');
+    if (request.estimatedAmount === 0) request.riderBills = true;
     request.riderId = rider.id;
     rider.status = 'on_job';
     store.advanceRequest(request.id, 'DISPATCH_RIDER', `${rider.name} assigned by dispatcher.`);
@@ -88,6 +89,7 @@ dispatchRouter.post(
     if (!request.safeEntryPin || request.safeEntryPin !== pin) {
       throw new HttpError(400, 'The PIN does not match. Ask the senior to read it again.');
     }
+    if (request.riderBills) throw new HttpError(409, 'Finish this order from the bill');
     if (request.status === 'RECEIPT_PENDING_VERIFY') {
       store.advanceRequest(id, 'SAFE_ENTRY_PIN_VERIFIED', '4-digit Safe-Entry PIN verified at doorstep.');
     }

@@ -17,7 +17,8 @@ setEmitter(createRealtime(server));
 
 startOrderSweeper();
 
-server.listen(port, () => {
-  console.log(`ElderCare API ready at http://localhost:${port} (PGlite database)`);
+// Bind every interface: hosts route traffic to the container's public address, not to localhost.
+server.listen(port, '0.0.0.0', () => {
+  console.log(`ElderCare API listening on 0.0.0.0:${port}`);
   console.log('REST: /api/v1/* · Socket.io: /tracking, /sos-war-room, /care-feed');
 });

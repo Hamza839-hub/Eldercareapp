@@ -7,8 +7,9 @@ import { apiCall } from '../../api/client';
 import { useMobile } from '../../state/AppProvider';
 import { useDm } from '../../state/dm';
 import { useCall } from '../../state/calls';
+import { linkNote } from '../../lib/linkNote';
 import { Button, Loading, StickyActionBar } from '../../components/ui';
-import { OnlineDot, RoleTag } from '../../components/DmBits';
+import { ConnectionBanner, OnlineDot, RoleTag } from '../../components/DmBits';
 import { colors, spacing, rd } from '../../styles';
 
 interface Conversation {
@@ -23,7 +24,7 @@ const timeOf = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'nu
 /** One direct conversation: bubbles with receipts, typing indicator, and the request controls when it is pending. */
 export function DirectChatScreen({ connectionId, onBack }: { connectionId: string; onBack: () => void }) {
   const { user } = useMobile();
-  const { subscribe, refreshThreads } = useDm();
+  const { subscribe, refreshThreads, problem: linkProblem } = useDm();
   const { startCall, phase: callPhase } = useCall();
   const [convo, setConvo] = useState<Conversation | null>(null);
   const [failed, setFailed] = useState(false);
@@ -55,6 +56,8 @@ export function DirectChatScreen({ connectionId, onBack }: { connectionId: strin
     setConvo(null);
     void load();
     return subscribe((event, payload) => {
+      // The live connection came back (or the app was reopened): reload what was missed.
+      if (event === 'socket:connected') return void load();
       if (event === 'dm:presence') {
         setConvo((current) => (current && current.other.id === payload?.userId ? { ...current, other: { ...current.other, online: Boolean(payload.online) } } : current));
         return;
@@ -168,8 +171,8 @@ export function DirectChatScreen({ connectionId, onBack }: { connectionId: strin
       </View>
 
       <ScrollView ref={logRef} style={styles.log} contentContainerStyle={styles.logContent} onContentSizeChange={() => logRef.current?.scrollToEnd({ animated: false })}>
-        {incomingPending ? <Text style={styles.hint}>{other.name.split(' ')[0]} wants to chat with you. Here is their first message.</Text> : null}
-        {messages.length === 0 ? <Text style={styles.hint}>No messages yet.</Text> : null}
+        {incomingPending ? <Text style={styles.hint}>{other.name.split(' ')[0]} wants to connect with you. {linkNote(user?.role, other.role)}</Text> : null}
+        {messages.length === 0 && open ? <Text style={styles.hint}>You are connected. Say hello.</Text> : null}
         {messages.map((message) => {
           const mine = message.senderId === user?.id;
           const receipt = mine && message.id === lastMine?.id && open ? (message.readAt ? 'Seen' : 'Delivered') : '';
@@ -186,6 +189,7 @@ export function DirectChatScreen({ connectionId, onBack }: { connectionId: strin
       </ScrollView>
 
       {problem ? <Text style={styles.error}>{problem}</Text> : null}
+      <ConnectionBanner problem={linkProblem} />
 
       {incomingPending ? (
         <StickyActionBar>

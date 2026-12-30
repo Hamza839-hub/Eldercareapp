@@ -2,9 +2,9 @@ import { Logo } from './Logo';
 import { ProfileButton } from './ProfilePhoto';
 import { ThemeToggle } from './ThemeToggle';
 import { DesignButton, DesignPickerHost } from './DesignPicker';
-import type { ReactNode } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
-import { Bell, LogOut, Radio, ShieldAlert } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Bell, LogOut, Menu, Radio, ShieldAlert, X } from 'lucide-react';
 import { useApp } from '../state/AppProvider';
 
 
@@ -31,7 +31,31 @@ export function AppShell({
 }) {
   const { session, logout, online, problem, clearProblem } = useApp();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
+  // On narrow screens the sidebar is a drawer. It closes on navigation, Escape, or when the screen widens.
+  const [drawer, setDrawer] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => setDrawer(false), [pathname]);
+  useEffect(() => {
+    if (!drawer) return;
+    const opener = menuButton.current;
+    const wide = window.matchMedia('(min-width: 861px)');
+    const close = () => setDrawer(false);
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') close(); };
+    window.addEventListener('keydown', onKey);
+    wide.addEventListener('change', close);
+    document.body.style.overflow = 'hidden';
+    closeButton.current?.focus();
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      wide.removeEventListener('change', close);
+      document.body.style.overflow = '';
+      // Wait for the page behind to stop being inert before handing focus back.
+      requestAnimationFrame(() => opener?.focus());
+    };
+  }, [drawer]);
 
   const handleLogout = () => {
     logout();
@@ -40,19 +64,23 @@ export function AppShell({
   };
 
   return (
-    <div className="shell">
+    <div className={drawer ? 'shell drawer-open' : 'shell'}>
       <DesignPickerHost autoOpen />
-      <aside className="sidebar">
+      <button type="button" className="drawer-scrim" aria-label="Close menu" tabIndex={-1} onClick={() => setDrawer(false)} />
+      <aside className="sidebar" id="console-menu">
         <div className="brand">
           <Logo size={34} tone="light" />
           <div>
             <strong>ElderCare</strong>
             <small>{brand}</small>
           </div>
+          <button ref={closeButton} type="button" className="drawer-close" aria-label="Close menu" onClick={() => setDrawer(false)}>
+            <X size={20} />
+          </button>
         </div>
         <nav>
           {nav.map((item) => (
-            <NavLink key={item.to} to={item.to} end className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
+            <NavLink key={item.to} to={item.to} end onClick={() => setDrawer(false)} className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
               {item.icon}
               <span>{item.label}</span>
             </NavLink>
@@ -63,7 +91,7 @@ export function AppShell({
             <span className={online ? 'status-dot online' : 'status-dot'} />
             {online ? 'API connected' : 'API offline'}
           </div>
-          <DesignButton />
+          <div onClick={() => setDrawer(false)}><DesignButton /></div>
           <ThemeToggle />
           <button className="nav-link muted" onClick={handleLogout} type="button">
             <LogOut size={18} /> <span>Sign out</span>
@@ -71,9 +99,12 @@ export function AppShell({
         </div>
       </aside>
 
-      <div className="main">
+      <div className="main" inert={drawer}>
         <header className="topbar">
-          <div>
+          <button ref={menuButton} type="button" className="icon-btn menu-btn" aria-label="Open menu" aria-expanded={drawer} aria-controls="console-menu" onClick={() => setDrawer(true)}>
+            <Menu size={20} />
+          </button>
+          <div className="topbar-title">
             <h1>{title}</h1>
             {subtitle && <p>{subtitle}</p>}
           </div>

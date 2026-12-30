@@ -1,86 +1,61 @@
 import { themed } from '../theme';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import type { DmPerson, DmRole } from '@eldercare/shared';
 import { apiCall } from '../api/client';
 import { useDm } from '../state/dm';
 import { findPerson } from '../lib/findPerson';
+import { linkNote } from '../lib/linkNote';
 import { useMobile } from '../state/AppProvider';
-import { Button } from './ui';
-import { RoleTag } from './DmBits';
+import { DM_ROLE_LABEL } from './DmBits';
 import { colors, rd } from '../styles';
 
-/** Asks for the first message and sends a chat request. Used by the Message button and the new-message picker. */
-export function RequestModal({ person, onClose }: { person: DmPerson | null; onClose: () => void }) {
-  const { openChat, refreshThreads } = useDm();
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [sent, setSent] = useState(false);
-
-  const close = () => {
-    setText('');
-    setError('');
-    setSent(false);
-    onClose();
-  };
-
-  const send = async () => {
-    if (!person || !text.trim() || busy) return;
-    setBusy(true);
-    setError('');
-    const result = await apiCall<{ connectionId: string; status: string }>('POST', '/dm/requests', { receiverId: person.id, text: text.trim() });
-    setBusy(false);
-    if (result.error || !result.data) return setError(result.error ?? 'Could not send. Try again.');
-    await refreshThreads();
-    if (result.data.status === 'accepted') {
-      close();
-      openChat(result.data.connectionId);
-    } else {
-      setSent(true);
-    }
-  };
-
-  return (
-    <Modal visible={person !== null} animationType="slide" transparent onRequestClose={close}>
-      <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={styles.sheet}>
-          {person ? (
-            <>
-              <View style={styles.head}>
-                <Text style={styles.title}>Message {person.name.split(' ')[0]}</Text>
-                <RoleTag role={person.role} />
-              </View>
-              {sent ? (
-                <>
-                  <Text style={styles.hint}>Request Sent – Waiting for approval. {person.name.split(' ')[0]} will see your message and can accept to start chatting.</Text>
-                  <Button title="Done" onPress={close} />
-                </>
-              ) : (
-                <>
-                  <Text style={styles.hint}>Your first message is sent with the request.</Text>
-                  <TextInput style={styles.input} value={text} onChangeText={setText} placeholder="Write your first message" placeholderTextColor={colors.muted} multiline maxLength={500} accessibilityLabel="First message" />
-                  {error ? <Text style={styles.error}>{error}</Text> : null}
-                  <Button title={busy ? 'Sending…' : 'Send request'} disabled={busy || !text.trim()} onPress={() => void send()} />
-                  <TouchableOpacity style={styles.cancel} onPress={close} accessibilityRole="button"><Text style={styles.cancelText}>Cancel</Text></TouchableOpacity>
-                </>
-              )}
-            </>
-          ) : null}
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
-  );
+/** What the button says for someone already looked up. */
+export function connectLabel(person: Pick<DmPerson, 'status' | 'direction'>): string {
+  if (person.status === 'accepted') return 'Message';
+  if (person.status === 'pending') return person.direction === 'incoming' ? 'Accept' : 'Requested';
+  return 'Connect';
 }
 
 /**
- * A small secondary button that starts or opens a direct chat with someone on the care team.
- * Give personId when the account id is known; otherwise the person is found by role (and name, and senior) in the care team list.
+ * One tap: opens the chat, accepts their request, or sends ours. No code and no form.
+ * Returns an error to show, or '' when the tap did its job.
  */
-export function MessageButton({ personId, seniorId, role, name, onOpened }: { personId?: string; seniorId?: string; role: DmRole; name?: string; onOpened?: () => void }) {
-  const { openChat } = useDm();
+export function useConnect() {
+  const { openChat, refreshThreads } = useDm();
+  const { role } = useMobile();
+  return async (person: DmPerson): Promise<string> => {
+    // Already open, or waiting on them: show the conversation.
+    if (person.connectionId && (person.status === 'accepted' || person.direction === 'outgoing')) {
+      openChat(person.connectionId);
+      return '';
+    }
+    // Accepting shares more than a chat, so it is confirmed first.
+    if (person.status === 'pending' && person.direction === 'incoming') {
+      const agreed = await new Promise<boolean>((done) =>
+        Alert.alert(`Accept ${person.name}?`, linkNote(role, person.role), [
+          { text: 'Not now', style: 'cancel', onPress: () => done(false) },
+          { text: 'Accept', onPress: () => done(true) },
+        ], { cancelable: true, onDismiss: () => done(false) }),
+      );
+      if (!agreed) return '';
+    }
+    const result = await apiCall<{ connectionId: string; status: string }>('POST', '/dm/requests', { receiverId: person.id });
+    if (result.error || !result.data) return result.error ?? 'Could not connect. Try again.';
+    await refreshThreads();
+    if (result.data.status === 'accepted') openChat(result.data.connectionId);
+    return '';
+  };
+}
+
+/**
+ * The Connect / Message button on booking, ride and alert cards. Give the most exact id the card has:
+ * personId (account), riderId, or seniorId.
+ */
+export function MessageButton({ personId, riderId, seniorId, role, name, onOpened }: { personId?: string; riderId?: string; seniorId?: string; role: DmRole; name?: string; onOpened?: () => void }) {
+  const connect = useConnect();
   const { data, user } = useMobile();
-  const [target, setTarget] = useState<DmPerson | null>(null);
+  const [sent, setSent] = useState(false);
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -88,40 +63,32 @@ export function MessageButton({ personId, seniorId, role, name, onOpened }: { pe
     setBusy(true);
     setProblem('');
     const result = await apiCall<{ people: DmPerson[] }>('GET', '/dm/people');
-    setBusy(false);
-    const people = result.data?.people ?? [];
     const seniorName = seniorId ? data.seniors.find((item) => item.id === seniorId)?.name : undefined;
-    const found = findPerson(people, { personId, role, name, seniorName }, user?.id);
-    if (!found) return setProblem(result.error ?? 'This person is not on your care team yet.');
-    if (found.connectionId && found.status === 'accepted') {
-      onOpened?.();
-      return openChat(found.connectionId);
+    const found = findPerson(result.data?.people ?? [], { personId, riderId, seniorId, role, name, seniorName }, user?.id);
+    if (!found) {
+      setBusy(false);
+      return setProblem(result.error ?? `Use Find & Connect in Chat to reach this ${DM_ROLE_LABEL[role].toLowerCase()}.`);
     }
-    if (found.connectionId) return setProblem('Request Sent – Waiting for approval');
-    setTarget(found);
+    const error = await connect(found);
+    setBusy(false);
+    if (error) return setProblem(error);
+    if (found.status === 'accepted' || found.direction === 'incoming') onOpened?.();
+    else setSent(true);
   };
 
+  const who = name ? name.split(' ')[0] : DM_ROLE_LABEL[role].toLowerCase();
   return (
     <View>
-      <TouchableOpacity style={styles.button} onPress={() => void press()} disabled={busy} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Message">
-        <Text style={styles.buttonText}>{busy ? 'Opening…' : 'Message'}</Text>
+      <TouchableOpacity style={styles.button} onPress={() => void press()} disabled={busy} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={`Message ${who}`}>
+        <Text style={styles.buttonText}>{busy ? 'Opening…' : sent ? 'Request sent' : `Message ${who}`}</Text>
       </TouchableOpacity>
-      {problem ? <Text style={styles.error}>{problem}</Text> : null}
-      <RequestModal person={target} onClose={() => { setTarget(null); onOpened?.(); }} />
+      {problem ? <Text style={styles.error} accessibilityLiveRegion="polite">{problem}</Text> : null}
     </View>
   );
 }
 
 const styles = themed(() => StyleSheet.create({
-  button: { minHeight: 44, paddingHorizontal: 16, borderRadius: rd(12), borderWidth: 1, borderColor: colors.blueLine, backgroundColor: colors.blueSoft, alignItems: 'center', justifyContent: 'center' },
+  button: { minHeight: 48, paddingHorizontal: 16, borderRadius: rd(12), borderWidth: 1, borderColor: colors.blueLine, backgroundColor: colors.blueSoft, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   buttonText: { fontSize: 15, fontWeight: '700', color: colors.blue },
-  backdrop: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.card, borderTopLeftRadius: rd(20), borderTopRightRadius: rd(20), padding: 20, gap: 12 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { fontSize: 19, fontWeight: '800', color: colors.text },
-  hint: { fontSize: 14, color: colors.muted, lineHeight: 20 },
-  input: { minHeight: 90, borderWidth: 1, borderColor: colors.border, borderRadius: rd(12), padding: 12, fontSize: 16, color: colors.text, backgroundColor: colors.field, textAlignVertical: 'top' },
   error: { color: colors.red, fontSize: 14, marginTop: 4 },
-  cancel: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  cancelText: { color: colors.blue, fontWeight: '700', fontSize: 15 },
 }));

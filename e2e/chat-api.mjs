@@ -6,9 +6,7 @@ const stamp = Date.now().toString(36);
 const L = 'chat:api';
 const must = (cond, text) => { if (!cond) throw new Error(text); };
 
-await api('primary', 'POST', '/family-circles/rider-invite', { seniorId: SENIOR }).then(async (made) => {
-  await api('rider', 'POST', '/family-circles/rider-join', { code: made.code });
-});
+await api('admin', 'PUT', `/admin/seniors/${SENIOR}/riders`, { riderIds: [(await api('rider', 'GET', '/auth/me')).user.riderId] });
 const riderId = (await api('rider', 'GET', '/auth/me')).user.riderId;
 await api('rider', 'POST', `/dispatch/riders/${riderId}/status`, { status: 'online' });
 

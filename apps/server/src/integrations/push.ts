@@ -1,10 +1,13 @@
 import { db } from '../db.js';
+import { emitToUser } from '../emitter.js';
 
 /**
  * Sends a push notification through Expo's push service to every phone the account registered.
  * It never throws and never blocks a request: a failed push only means the person sees it next time they open the app.
  */
 export function sendPush(userId: string, title: string, body: string, data: Record<string, unknown> = {}): void {
+  // The same notice reaches an open app at once, whether or not the phone registered for push.
+  emitToUser(userId, 'notify', { ...data, title, body });
   const tokens = db.pushTokens.filter((item) => item.userId === userId).map((item) => item.token);
   if (tokens.length === 0) return;
   const messages = tokens.map((to) => ({ to, title, body, data, sound: 'default', channelId: 'default' }));

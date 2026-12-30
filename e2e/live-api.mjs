@@ -4,8 +4,7 @@ import { api, step, summary } from './lib.mjs';
 const SENIOR = 'senior-margaret';
 const stamp = Date.now().toString(36);
 const riderId = (await api('rider', 'GET', '/auth/me')).user.riderId;
-const made = await api('primary', 'POST', '/family-circles/rider-invite', { seniorId: SENIOR });
-await api('rider', 'POST', '/family-circles/rider-join', { code: made.code });
+await api('admin', 'PUT', `/admin/seniors/${SENIOR}/riders`, { riderIds: [(await api('rider', 'GET', '/auth/me')).user.riderId] });
 const HOME = { lat: 40.7128, lng: -74.006 };
 let request;
 

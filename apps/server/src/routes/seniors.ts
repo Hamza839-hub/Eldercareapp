@@ -1,17 +1,15 @@
 import { randomBytes } from 'node:crypto';
 import { Router } from 'express';
 import { PERMISSIONS, type Contact, type Senior } from '@eldercare/shared';
-import { db, type Invite } from '../db.js';
+import { db } from '../db.js';
 import { assertSenior, canSeeSenior } from '../auth/access.js';
 import { assertCapability, audit } from '../auth/circle.js';
-import type { CircleRole } from '@eldercare/shared';
 import { requireRole } from '../auth/middleware.js';
 import { HttpError, requiredString, route } from '../http.js';
 import { distanceKm, store } from '../store.js';
 
 export const seniorsRouter = Router();
 
-const INVITE_DAYS = 7;
 const AVATAR_COLOURS = ['#3778c2', '#2c7a7b', '#7a5af8', '#c48114', '#d1495b', '#228b65'];
 
 function initialsOf(name: string): string {
@@ -87,33 +85,6 @@ function ageFrom(dateOfBirth: string): number {
   let age = now.getFullYear() - born.getFullYear();
   if (now < new Date(now.getFullYear(), born.getMonth(), born.getDate())) age -= 1;
   return Math.max(0, age);
-}
-
-/** Short one-time code, easy to read aloud. Avoids characters that look alike. */
-function inviteCode(): string {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const bytes = randomBytes(8);
-  return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join('');
-}
-
-export function createInvite(seniorId: string, role: 'parent' | 'caregiver' | 'rider', createdBy: string, circleRole?: CircleRole): Invite {
-  const invite: Invite = {
-    code: inviteCode(),
-    seniorId,
-    role,
-    circleRole,
-    createdBy,
-    expiresAt: new Date(Date.now() + INVITE_DAYS * 24 * 60 * 60 * 1000).toISOString(),
-  };
-  db.invites.push(invite);
-  return invite;
-}
-
-export function activeInvite(code: string): Invite | undefined {
-  const key = code.trim().toUpperCase();
-  return db.invites.find(
-    (invite) => invite.code === key && !invite.usedBy && new Date(invite.expiresAt).getTime() > Date.now(),
-  );
 }
 
 /** Everyone in a senior's circle: active memberships first, then accounts linked before circles existed. */
@@ -225,37 +196,6 @@ seniorsRouter.get(
     const seniorId = String(req.params.id);
     assertCapability(req.user, seniorId, 'manage_circle');
     res.json({ members: membersOf(seniorId) });
-  }),
-);
-
-/**
- * Creates a one-time invite code for a family member or caregiver. Only administrators can create a code
- * for a senior's own login, so caregivers never create senior accounts.
- */
-seniorsRouter.post(
-  '/:id/invites',
-  route((req, res) => {
-    const seniorId = String(req.params.id);
-    assertCapability(req.user, seniorId, 'manage_circle');
-    const wantsSeniorLogin = req.body?.role === 'parent';
-    const circleRole: CircleRole = ['primary', 'active_caregiver', 'family', 'provider'].includes(req.body?.circleRole)
-      ? req.body.circleRole
-      : 'primary';
-    const role = wantsSeniorLogin ? 'parent' : 'caregiver';
-    const invite = createInvite(seniorId, role, req.user!.id, wantsSeniorLogin ? undefined : circleRole);
-    res.status(201).json({ code: invite.code, role: invite.role, circleRole: invite.circleRole ?? null, expiresAt: invite.expiresAt });
-  }),
-);
-
-seniorsRouter.get(
-  '/:id/invites',
-  route((req, res) => {
-    const seniorId = String(req.params.id);
-    assertCapability(req.user, seniorId, 'manage_circle');
-    const open = db.invites
-      .filter((invite) => invite.seniorId === seniorId && !invite.usedBy && new Date(invite.expiresAt).getTime() > Date.now())
-      .map((invite) => ({ code: invite.code, role: invite.role, circleRole: invite.circleRole ?? null, expiresAt: invite.expiresAt }));
-    res.json({ invites: open });
   }),
 );
 

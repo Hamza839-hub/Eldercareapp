@@ -3,8 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Linking, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { apiCall } from '../../api/client';
-import { useMobile } from '../../state/AppProvider';
-import { Badge, Button, Card, Field } from '../../components/ui';
+import { Badge, Button, Card } from '../../components/ui';
 import { colors, rd } from '../../styles';
 
 interface Member {
@@ -37,7 +36,7 @@ const ROLE_LABEL: Record<string, string> = {
   senior: 'Senior',
 };
 
-/** Who is in a senior's care circle: backup SOS contacts, removal, and joining another circle with an invite code. */
+/** Who is in a senior's care circle: backup SOS contacts, removal, and the riders on the team. */
 export function CircleModal({
   visible,
   seniorId,
@@ -49,26 +48,14 @@ export function CircleModal({
   seniorName: string;
   onClose: () => void;
 }) {
-  const { refresh } = useMobile();
   const [members, setMembers] = useState<Member[]>([]);
   const [canManage, setCanManage] = useState(false);
-  const [code, setCode] = useState('');
-  const [problem, setProblem] = useState('');
-  const [notice, setNotice] = useState('');
-  const [busy, setBusy] = useState(false);
   const [teamRiders, setTeamRiders] = useState<TeamRider[]>([]);
-  const [riderCode, setRiderCode] = useState('');
 
   const loadRiders = useCallback(async () => {
     const result = await apiCall<{ riders: TeamRider[] }>('GET', `/family-circles/riders?seniorId=${encodeURIComponent(seniorId)}`);
     if (!result.error) setTeamRiders(result.data?.riders ?? []);
   }, [seniorId]);
-
-  const makeRiderCode = async () => {
-    const result = await apiCall<{ code: string }>('POST', '/family-circles/rider-invite', { seniorId });
-    if (result.error) return Alert.alert('No code made', result.error);
-    setRiderCode(result.data?.code ?? '');
-  };
 
   const removeRider = (rider: TeamRider) =>
     Alert.alert('Take off the team?', `${rider.name} will stop getting ${seniorName}’s errands and alerts.`, [
@@ -96,7 +83,6 @@ export function CircleModal({
     if (visible) {
       void load();
       void loadRiders();
-      setRiderCode('');
       // Someone can join while this is open, so the lists refresh on their own.
       const timer = setInterval(() => { void load(); void loadRiders(); }, 8000);
       return () => clearInterval(timer);
@@ -123,20 +109,6 @@ export function CircleModal({
           })(),
       },
     ]);
-
-  const join = async () => {
-    if (!code.trim()) return setProblem('Enter the invite code.');
-    setBusy(true);
-    setProblem('');
-    setNotice('');
-    const result = await apiCall('POST', '/family-circles/join', { code: code.trim() });
-    setBusy(false);
-    if (result.error) return setProblem(result.error);
-    setCode('');
-    setNotice('You joined the circle. Its senior now appears in your profiles.');
-    await refresh();
-    await load();
-  };
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
@@ -170,7 +142,7 @@ export function CircleModal({
             ))}
 
             <Text style={styles.label}>Riders on the team</Text>
-            {teamRiders.length === 0 ? <Text style={styles.hint}>No riders yet. Make a rider code and give it to a rider you trust.</Text> : null}
+            {teamRiders.length === 0 ? <Text style={styles.hint}>No riders yet. A rider joins the team when you send them a job.</Text> : null}
             {teamRiders.map((rider) => (
               <Card key={rider.id}>
                 <View style={styles.rowBetween}>
@@ -186,15 +158,6 @@ export function CircleModal({
                 </View>
               </Card>
             ))}
-            <Button title="Make a rider code" variant="secondary" onPress={() => void makeRiderCode()} />
-            {riderCode ? <Text style={styles.strong}>Rider code: {riderCode} (valid for 7 days). The rider enters it in their app.</Text> : null}
-
-            <Text style={styles.label}>Join another circle</Text>
-            <Text style={styles.hint}>Got an invite code from a family member? Enter it to join their senior’s care circle.</Text>
-            <Field label="Invite code" value={code} onChange={(value) => setCode(value.toUpperCase())} placeholder="ABCD-2345" />
-            {problem ? <Text style={styles.error}>{problem}</Text> : null}
-            {notice ? <Text style={styles.hint}>{notice}</Text> : null}
-            <Button title={busy ? 'Joining…' : 'Join circle'} onPress={() => void join()} disabled={busy} />
           </ScrollView>
         </View>
       </View>
@@ -211,7 +174,6 @@ const styles = themed(() => StyleSheet.create({
   label: { fontSize: 13, fontWeight: '700', color: colors.text, marginTop: 4 },
   strong: { fontSize: 15, fontWeight: '700', color: colors.text },
   hint: { color: colors.muted, fontSize: 13, lineHeight: 18 },
-  error: { color: colors.red, fontSize: 13, lineHeight: 19 },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 10 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
 }));

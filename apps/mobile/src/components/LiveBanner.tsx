@@ -8,7 +8,7 @@ import { useDm } from '../state/dm';
 
 interface Banner {
   key: number;
-  kind: 'message' | 'request' | 'accepted';
+  kind: 'message' | 'request' | 'accepted' | 'job' | 'alert';
   connectionId?: string;
   who: string;
   text: string;
@@ -49,7 +49,8 @@ export function LiveBanner() {
     slide.setValue(0);
     Animated.timing(slide, { toValue: 1, duration: 380, easing: Easing.out(Easing.exp), useNativeDriver: true }).start();
     if (Platform.OS !== 'web') Vibration.vibrate(30);
-    timer.current = setTimeout(hide, SHOW_MS);
+    // A job stays until it is read, so what is needed is not missed.
+    if (next.kind !== 'job') timer.current = setTimeout(hide, SHOW_MS);
   }, [slide, hide]);
 
   useEffect(() => subscribe((event: string, payload: any) => {
@@ -58,9 +59,11 @@ export function LiveBanner() {
       if (id && activeRef.current === id) return;
       show({ kind: 'message', connectionId: id, who: payload?.from?.name ?? 'New message', text: String(payload?.message?.text ?? '') });
     } else if (event === 'dm:request') {
-      show({ kind: 'request', who: 'New message request', text: 'Someone on your care team wants to chat.' });
+      show({ kind: 'request', who: 'New connection request', text: 'Open Chat, then Requests, to answer.' });
     } else if (event === 'dm:accepted') {
       show({ kind: 'accepted', connectionId: payload?.connectionId, who: 'Request accepted', text: 'You can start chatting now.' });
+    } else if (event === 'notify' && !String(payload?.type ?? '').startsWith('dm') && payload?.type !== 'call') {
+      show({ kind: payload?.type === 'job' ? 'job' : 'alert', who: String(payload?.title ?? ''), text: String(payload?.body ?? '') });
     }
   }), [subscribe, show]);
 
@@ -84,11 +87,11 @@ export function LiveBanner() {
           <View style={[styles.avatar, banner.kind !== 'message' && { backgroundColor: colors.teal }]}>
             {banner.kind === 'message'
               ? <Text style={styles.avatarText}>{initials(banner.who)}</Text>
-              : <MaterialIcons name={banner.kind === 'request' ? 'person-add' : 'how-to-reg'} size={22} color={colors.onBlue} />}
+              : <MaterialIcons name={banner.kind === 'request' ? 'person-add' : banner.kind === 'job' ? 'shopping-bag' : banner.kind === 'alert' ? 'notifications' : 'how-to-reg'} size={22} color={colors.onBlue} />}
           </View>
           <View style={styles.body}>
             <Text style={styles.who} numberOfLines={1}>{banner.who}</Text>
-            <Text style={styles.text} numberOfLines={2}>{banner.text}</Text>
+            <Text style={styles.text} numberOfLines={banner.kind === 'job' ? 6 : 2}>{banner.text}</Text>
           </View>
         </TouchableOpacity>
         <TouchableOpacity style={styles.close} onPress={hide} accessibilityRole="button" accessibilityLabel="Dismiss notification" hitSlop={8}>

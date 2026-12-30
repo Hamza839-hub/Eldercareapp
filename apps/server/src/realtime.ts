@@ -2,11 +2,12 @@ import type { Server as HttpServer } from 'node:http';
 import { Server as SocketServer } from 'socket.io';
 import { sessionFromToken, type SessionUser } from './auth/middleware.js';
 import { db } from './db.js';
+import { linkedSeniorIds } from './auth/access.js';
 
-/** Senior rooms a socket joins: linked caregivers and seniors use their own seniorIds; riders use their care team. */
+/** Senior rooms a socket joins: linked caregivers and seniors use their own seniorIds; riders use their care team. Circle members count, not only account links. */
 function seniorIdsFor(user: SessionUser): string[] {
   if (user.role === 'rider') return db.state.seniors.filter((item) => item.riderIds?.includes(user.riderId ?? '')).map((item) => item.id);
-  return user.seniorIds;
+  return linkedSeniorIds(user);
 }
 
 /**

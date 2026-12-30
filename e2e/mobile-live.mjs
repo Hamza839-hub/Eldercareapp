@@ -11,8 +11,7 @@ const SENIOR = 'senior-margaret';
 const shot = (page, name) => page.screenshot({ path: path.join(OUT, `${name}.png`) });
 
 await api('primary', 'POST', '/live/share', { on: false });
-const made = await api('primary', 'POST', '/family-circles/rider-invite', { seniorId: SENIOR });
-await api('rider', 'POST', '/family-circles/rider-join', { code: made.code });
+await api('admin', 'PUT', `/admin/seniors/${SENIOR}/riders`, { riderIds: [(await api('rider', 'GET', '/auth/me')).user.riderId] });
 const riderId = (await api('rider', 'GET', '/auth/me')).user.riderId;
 await api('senior', 'POST', '/location/senior', { lat: 40.7128, lng: -74.006 });
 const errand = await api('senior', 'POST', '/concierge/requests', { seniorId: SENIOR, title: `Phone live errand ${stamp}`, type: 'errand' });

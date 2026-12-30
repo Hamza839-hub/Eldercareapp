@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { CircleRole, Membership } from '@eldercare/shared';
-import { db, type Invite } from '../db.js';
+import { db } from '../db.js';
 import { HttpError } from '../http.js';
 import type { SessionUser } from './middleware.js';
 
@@ -143,6 +143,13 @@ export function assertCapability(user: SessionUser | undefined, seniorId: string
   }
 }
 
+/** Whoever made a request may pay for it; so may anyone in the circle who approves spending. */
+export function assertCanPay(user: SessionUser | undefined, request: { seniorId: string; createdBy?: string }): void {
+  if (user && request.createdBy === user.id && can(user, request.seniorId, 'request_services')) return;
+  if ((request as { riderBills?: boolean }).riderBills && can(user, request.seniorId, 'request_services')) return;
+  assertCapability(user, request.seniorId, 'spending');
+}
+
 /** Adds or updates a person's role in a circle. One active membership per person and senior. */
 export function setMembership(input: { seniorId: string; userId: string; circleRole: CircleRole; isBackupSos?: boolean }): Membership {
   const existing = db.memberships.find((item) => item.userId === input.userId && item.seniorId === input.seniorId);
@@ -177,17 +184,6 @@ export function accountRoleFor(circleRole: CircleRole): 'payer' | 'approver' | '
     default:
       return 'viewer';
   }
-}
-
-/** Joins the invite's senior circle with the invite's circle role, then marks the invite as used. */
-export function redeemCircleInvite(invite: Invite, userId: string): Membership {
-  const membership = setMembership({
-    seniorId: invite.seniorId,
-    userId,
-    circleRole: invite.circleRole ?? 'family',
-  });
-  invite.usedBy = userId;
-  return membership;
 }
 
 /** Writes an entry to the append-only audit log. Nothing in the app edits or removes these entries. */

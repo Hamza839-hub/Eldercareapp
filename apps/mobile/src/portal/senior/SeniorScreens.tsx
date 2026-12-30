@@ -8,12 +8,16 @@ import type { DmPerson } from '@eldercare/shared';
 import { useMobile } from '../../state/AppProvider';
 import { useCall } from '../../state/calls';
 import { OnlineDot } from '../../components/DmBits';
+import { MessageButton } from '../../components/MessageButton';
+import { useDm } from '../../state/dm';
 import { VoiceOrderModal } from '../../components/VoiceOrderModal';
 import { Badge, Button, Card, EmptyState, Field, MenuRow, Screen, SectionTitle } from '../../components/ui';
 import { colors, rd, inkOn } from '../../styles';
 import { RiderUpdate, SosRiderLine } from '../shared/RiderUpdate';
 import { LiveCard } from '../shared/LiveScreen';
 import { SendToPicker, type SendTo } from '../../components/SendToPicker';
+import { PaymentChoice, type Payment } from '../../components/PaymentChoice';
+import { stageOf } from '../../components/BillCard';
 
 type Tile = 'errand' | 'bill' | 'call' | 'sos' | null;
 
@@ -58,7 +62,7 @@ function CareTeamCalls({ onStarted }: { onStarted: () => void }) {
   const [people, setPeople] = useState<DmPerson[] | null>(null);
   useEffect(() => {
     let live = true;
-    void apiCall<{ people: DmPerson[] }>('GET', '/dm/people').then((result) => { if (live) setPeople(result.data?.people ?? []); });
+    void apiCall<{ people: DmPerson[] }>('GET', '/dm/people').then((result) => { if (live) setPeople((result.data?.people ?? []).filter((item) => item.canCall)); });
     return () => { live = false; };
   }, []);
   if (!people || people.length === 0) return null;
@@ -88,6 +92,7 @@ function CareTeamCalls({ onStarted }: { onStarted: () => void }) {
 
 export function SeniorHomeScreen({ onNavigate, onSignOut }: { onNavigate?: (screen: string) => void; onSignOut?: () => void }) {
   const { data, call, refresh, activeSeniorId } = useMobile();
+  const { openFind } = useDm();
   const [tile, setTile] = useState<Tile>(null);
   const [voiceOrder, setVoiceOrder] = useState(false);
   const [note, setNote] = useState('');
@@ -95,6 +100,7 @@ export function SeniorHomeScreen({ onNavigate, onSignOut }: { onNavigate?: (scre
   const [sos, setSos] = useState<{ id: string; riderName?: string; etaMinutes?: number; reason?: string } | null>(null);
   const [idOpen, setIdOpen] = useState(false);
   const [sendTo, setSendTo] = useState<SendTo | null>(null);
+  const [payment, setPayment] = useState<Payment>('cod');
   const [checkedIn, setCheckedIn] = useState(false);
   const senior = data.seniors.find((item) => item.id === activeSeniorId);
 
@@ -120,7 +126,7 @@ export function SeniorHomeScreen({ onNavigate, onSignOut }: { onNavigate?: (scre
   // Grocery estimates come from the server's price list. A bill's amount is the one the senior enters.
   const createRequest = async (type: 'grocery' | 'bill', title: string, billAmount?: number) => {
     const result = await apiCall('POST', '/concierge/requests', {
-      title, description: note, seniorId: senior.id, type,
+      title, payment, description: note, seniorId: senior.id, type,
       ...(billAmount !== undefined ? { estimatedAmount: billAmount } : {}),
       ...(sendTo ? { sentTo: sendTo } : {}),
     });
@@ -130,6 +136,7 @@ export function SeniorHomeScreen({ onNavigate, onSignOut }: { onNavigate?: (scre
     setAmount('');
     setSendTo(null);
     setTile(null);
+    setPayment('cod');
   };
 
   /** The phone places the call itself, and only after the senior confirms. */
@@ -171,6 +178,8 @@ export function SeniorHomeScreen({ onNavigate, onSignOut }: { onNavigate?: (scre
         <Tile color={colors.senior} icon="call" title="Call my people" hint="Family and caregivers" onPress={() => setTile('call')} />
         <Tile color={colors.red} icon="warning" title="Emergency SOS" hint="Alerts your caregiver" onPress={() => void triggerSos('Emergency SOS')} />
       </View>
+
+      <MenuRow icon="person-search" label="Find & Connect" hint="Caregivers and riders you can message" onPress={openFind} />
 
       <LiveCard seniorId={senior.id} />
 
@@ -217,6 +226,7 @@ export function SeniorHomeScreen({ onNavigate, onSignOut }: { onNavigate?: (scre
                 <Text style={styles.hint}>Voice and photo requests are not connected yet. Type what you need.</Text>
                 <Field label="Or type what you need" value={note} onChange={setNote} multiline placeholder="Milk, eggs, bread and medicine" />
                 <SendToPicker seniorId={senior.id} value={sendTo} onChange={setSendTo} direct />
+                <PaymentChoice value={payment} onChange={setPayment} />
                 <Button title="Send request" onPress={() => void createRequest('grocery', 'Grocery & pharmacy errand')} />
               </>
             )}
@@ -227,7 +237,8 @@ export function SeniorHomeScreen({ onNavigate, onSignOut }: { onNavigate?: (scre
                 <Field label="What is the bill for?" value={note} onChange={setNote} placeholder="Electricity, water, phone…" />
                 <Field label="Amount due" value={amount} onChange={setAmount} numeric placeholder="0.00" />
                 <SendToPicker seniorId={senior.id} value={sendTo} onChange={setSendTo} />
-                <Button title="Send for approval" onPress={() => amount && void createRequest('bill', note.trim() || 'Bill payment', Number(amount))} />
+                <PaymentChoice value={payment} onChange={setPayment} />
+                <Button title="Send request" onPress={() => amount && void createRequest('bill', note.trim() || 'Bill payment', Number(amount))} />
               </>
             )}
 
@@ -306,10 +317,12 @@ export function SeniorActivityScreen() {
         <Card key={request.id}>
           <View style={styles.rowBetween}>
             <Text style={styles.strong}>{request.title}</Text>
-            <Badge label={request.status} tone={request.status === 'CLOSED_COMPLETED' ? 'green' : 'blue'} />
+            <Badge label={stageOf(request)} tone={request.status === 'CLOSED_COMPLETED' ? 'green' : 'blue'} />
           </View>
-          <Text style={styles.hint}>{request.id} · {request.createdAt} · ${request.estimatedAmount.toFixed(2)}</Text>
+          <Text style={styles.hint}>{request.id} · {request.createdAt}{request.estimatedAmount > 0 ? ` · $${request.estimatedAmount.toFixed(2)}` : ''}</Text>
           <RiderUpdate request={request} canDecide={false} />
+          {request.sentTo?.role === 'caregiver' ? <MessageButton role="caregiver" personId={request.sentTo.accountId} name={request.sentTo.name} /> : null}
+          {request.riderId ? <MessageButton role="rider" riderId={request.riderId} /> : null}
           {request.status === 'DRAFT_PENDING_APPROVAL' ? (
             <>
               <Text style={styles.hint}>Waiting for your caregiver to approve.</Text>

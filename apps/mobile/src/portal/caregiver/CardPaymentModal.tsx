@@ -20,6 +20,8 @@ interface RequestSummary {
   id: string;
   title: string;
   estimatedAmount: number;
+  /** Paying a rider's bill, which is charged at once. */
+  bill?: boolean;
 }
 
 type Phase =
@@ -147,7 +149,7 @@ export function CardPaymentModal({
   const approveSimulated = async () => {
     if (!request) return;
     setBusy(true);
-    const result = await apiCall('POST', `/concierge/requests/${request.id}/approve`, { amount: request.estimatedAmount });
+    const result = await apiCall('POST', `/concierge/requests/${request.id}/${request.bill ? 'bill/approve' : 'approve'}`, { amount: request.estimatedAmount, method: 'card' });
     setBusy(false);
     if (result.error) return setProblem(result.error);
     onApproved();
@@ -160,7 +162,7 @@ export function CardPaymentModal({
         <View style={[styles.sheet, showWebView && styles.sheetTall]}>
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.title}>Approve request</Text>
+              <Text style={styles.title}>Pay by card</Text>
               <Text style={styles.subtitle}>{request?.title}</Text>
             </View>
             <Pressable onPress={onClose} hitSlop={12} accessibilityLabel="Close">
@@ -197,7 +199,7 @@ export function CardPaymentModal({
 
           {phase.kind === 'ready' && !showWebView && (
             <>
-              <Button title={paying ? 'Reopen Stripe payment page' : `Pay ${request ? money(request.estimatedAmount) : ''} hold with Stripe`} onPress={startPayment} disabled={busy} />
+              <Button title={paying ? 'Reopen Stripe payment page' : `Pay ${request ? money(request.estimatedAmount) : ''}${request?.bill ? '' : ' hold'} with Stripe`} onPress={startPayment} disabled={busy} />
               {isWeb && paying && <Text style={styles.hint}>Waiting for your payment on the Stripe page. This sheet updates by itself once the card is held.</Text>}
               {isWeb && paying && <Button title={busy ? 'Checking…' : 'I have paid: check now'} variant="secondary" onPress={() => void checkNow()} disabled={busy} />}
               {busy && !isWeb && <Text style={styles.hint}>Confirming the hold with the server…</Text>}

@@ -1,0 +1,32 @@
+# Render Blueprint for the ElderCare API (free web service, no credit card).
+# Easier path without a Blueprint: Render dashboard > New > Web Service > connect the repo > Runtime "Docker" > Instance type "Free",
+# then add the environment variables below by hand. Secrets (sync: false) are entered in the dashboard, never committed.
+services:
+  - type: web
+    name: eldercare-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL      # Neon free Postgres connection string (no card): keeps data across Render restarts
+        sync: false
+      - key: AUTH_SECRET       # any long random string; keeps sign-ins valid forever
+        generateValue: true
+      - key: BREVO_API_KEY     # free email API (HTTPS, works on free hosts)
+        sync: false
+      - key: EMAIL_FROM        # e.g. ElderCare <you@gmail.com>, must be a verified sender in Brevo
+        sync: false
+      - key: OTP_DEV_FALLBACK  # "true" = if email fails, show the code in the app (testing only). Set "false" for real users.
+        value: "true"
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_PUBLISHABLE_KEY
+        sync: false

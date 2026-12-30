@@ -5,8 +5,10 @@ import { emptyState, type AppState } from '@eldercare/shared';
 import {
   accountFor,
   apiCall,
+  wakeServer,
   apiRequest,
   loadSavedToken,
+  onApiProblem,
   confirmSignup,
   setAuthToken,
   signIn as signInAccount,
@@ -23,7 +25,8 @@ export type MobileRole = 'senior' | 'caregiver' | 'rider';
 export function workspaceFor(user: AccountUser): MobileRole | 'hidden' {
   if (user.role === 'senior') return 'senior';
   if (user.role === 'rider') return 'rider';
-  if (user.role === 'payer') return 'caregiver';
+  // Caregivers who joined through an invite hold a circle role (approver, caregiver, viewer); they use the same workspace.
+  if (['payer', 'approver', 'caregiver', 'viewer'].includes(user.role)) return 'caregiver';
   return 'hidden';
 }
 
@@ -120,6 +123,11 @@ export function MobileProvider({ children }: { children: ReactNode }) {
     [refresh],
   );
 
+  // Free servers sleep when idle. Start waking it now so it is ready by the time the person taps Sign in.
+  useEffect(() => {
+    void wakeServer();
+  }, []);
+
   // Stay signed in when the user chose to, and the saved token is still valid.
   useEffect(() => {
     let cancelled = false;
@@ -169,6 +177,16 @@ export function MobileProvider({ children }: { children: ReactNode }) {
     setData(emptyState());
     setSelectedSeniorId('');
   }, []);
+
+  // A 401 from any request means the sign-in expired (tokens last 30 days): sign out and say why, instead of every call failing silently.
+  useEffect(() => {
+    if (!user) return;
+    return onApiProblem((problem) => {
+      if (problem?.kind !== 'auth') return;
+      logout();
+      Alert.alert('Signed out', problem.message);
+    });
+  }, [user, logout]);
 
   const role: MobileRole | null = user && workspaceFor(user) !== 'hidden' ? (workspaceFor(user) as MobileRole) : null;
 

@@ -6,6 +6,7 @@ import { audit } from '../auth/circle.js';
 import { HttpError, route } from '../http.js';
 import { askGemini } from '../integrations/gemini.js';
 import { store } from '../store.js';
+import { sendPush } from '../integrations/push.js';
 
 /**
  * One chat per senior, shared by the caregivers, the senior and the riders on that senior's care team.
@@ -176,6 +177,12 @@ chatRouter.post(
     }
     const senderRole = roleOf(user.role);
     const message = post({ seniorId, requestId, senderId: user.id, senderName: user.name, senderRole, kind: 'text', text });
+    const riderIds = store.state.seniors.find((item) => item.id === seniorId)?.riderIds ?? [];
+    for (const account of db.accounts) {
+      if (account.disabled || account.id === user.id) continue;
+      const onTeam = account.seniorIds.includes(seniorId) || (account.riderId && riderIds.includes(account.riderId)) || db.memberships.some((item) => item.userId === account.id && item.seniorId === seniorId && item.status === 'active');
+      if (onTeam) sendPush(account.id, `${user.name} · care team`, text, { type: 'team', seniorId });
+    }
 
     let reply: ChatMessage | undefined;
     if (/@(assistant|bot)\b/i.test(text)) {

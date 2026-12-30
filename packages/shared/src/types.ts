@@ -276,7 +276,27 @@ export interface CareTask {
   delegated?: boolean;
 }
 
+/** The rider's bill for an order: the shop slip, what the items cost, the delivery fee, and how it was paid. */
+export interface RequestBill {
+  itemCost: number;
+  deliveryFee: number;
+  total: number;
+  /** Photo of the shop or pharmacy receipt, as a small image data URL. */
+  slip: string;
+  submittedAt: string;
+  method?: 'cod' | 'card';
+  approvedAt?: string;
+  approvedBy?: string;
+  paidAt?: string;
+  deliveredAt?: string;
+  /** What the senior or caregiver says is wrong. The rider sends a corrected bill. */
+  issue?: string;
+}
+
 export interface ConciergeRequest {
+  /** The rider enters the real price and slip, and the senior or caregiver approves it. No price is set up front. */
+  riderBills?: boolean;
+  bill?: RequestBill;
   id: string;
   type: 'errand' | 'grocery' | 'bill' | 'ride';
   seniorId: string;
@@ -309,7 +329,9 @@ export interface ConciergeRequest {
   /** Set on a voice or text request that is not a shopping list (a ride, a repair, a visit): what it is and who the senior's words were routed to. */
   need?: { category: string; route: 'caregiver' | 'rider'; urgent: boolean };
   /** How it is paid. cod: the senior pays the rider in cash on delivery. family_card: a caregiver approves and pays by card first. */
-  payment?: 'cod' | 'family_card';
+  payment?: 'cod' | 'family_card' | 'card';
+  /** The account that made the request. They may pay for it by card themselves. */
+  createdBy?: string;
   /** A photo of the medicine box or prescription, so the rider brings the exact item (small image data URL). */
   prescriptionPhoto?: string;
   /** The rider currently asked to take the job, when they must answer by, and the riders who already passed or timed out. */
@@ -328,6 +350,8 @@ export interface ChatMessage {
   senderRole: 'caregiver' | 'senior' | 'rider' | 'assistant';
   kind: 'text' | 'pin' | 'location';
   text: string;
+  /** A receipt the rider attached to the order. */
+  photo?: string;
   /** Set on a shared location: the point the sender pinned. */
   location?: { lat: number; lng: number };
   at: string;
@@ -530,6 +554,9 @@ export type DmRole = 'caregiver' | 'senior' | 'rider';
  * caregiver and rider, senior and rider), so no pair needs its own logic.
  */
 export interface DmConnection {
+  /** Seniors this connection has already been linked to, and the ones where that added someone to the team. */
+  linked?: string[];
+  added?: string[];
   id: string;
   senderId: string;
   senderRole: DmRole;
@@ -567,7 +594,21 @@ export interface DmPerson {
   /** The existing connection with this person, if any. */
   connectionId?: string;
   status?: DmConnection['status'];
+  /** Who asked, when there is a connection. */
+  direction?: 'incoming' | 'outgoing';
   online: boolean;
+  /** City or area the person typed for themselves. */
+  city?: string;
+  /** Rider accounts: the fleet record, so job cards can find their chat. */
+  riderId?: string;
+  /** Senior accounts: the profiles this login belongs to. */
+  seniorIds?: string[];
+  /** Riders only: whether an administrator has cleared them. */
+  riderCleared?: boolean;
+  /** On the care team or connected, so calls are allowed. */
+  canCall?: boolean;
+  /** Set for a senior looking at a caregiver. */
+  onMyCareTeam?: boolean;
 }
 
 /** One row of the chat list or the requests inbox. */
@@ -580,4 +621,6 @@ export interface DmThread {
   lastMessage?: { text: string; at: string; fromMe: boolean };
   unread: number;
   auto?: boolean;
+  /** When the request was sent or answered; orders chats that have no messages yet. */
+  since: string;
 }

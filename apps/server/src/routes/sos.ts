@@ -3,6 +3,8 @@ import type { SosIncident } from '@eldercare/shared';
 import { HttpError, route } from '../http.js';
 import { emitRiderAlert, emitSos } from '../emitter.js';
 import { store } from '../store.js';
+import { db } from '../db.js';
+import { sendPush } from '../integrations/push.js';
 import { assertSenior, canActOnAssignment, requireSeniorId, visibleState } from '../auth/access.js';
 import { requireRole } from '../auth/middleware.js';
 import { assertCapability } from '../auth/circle.js';
@@ -167,6 +169,10 @@ sosRouter.post(
     };
     emitSos(payload);
     emitRiderAlert(payload);
+    const toTell = db.accounts.filter(
+      (item) => !item.disabled && item.id !== req.user!.id && ((item.role === 'rider' && item.riderId && item.riderId === current.riderId) || db.memberships.some((entry) => entry.userId === item.id && entry.seniorId === seniorId && entry.status === 'active') || item.seniorIds.includes(seniorId)),
+    );
+    for (const person of toTell) sendPush(person.id, `SOS: ${senior.name}`, `${current.reason} · ${current.location}`, { type: 'sos' });
     res.status(201).json({ ...current, cascade });
   }),
 );

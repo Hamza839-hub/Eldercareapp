@@ -1,4 +1,5 @@
-export const API_BASE = import.meta.env.VITE_API_BASE ?? 'http://localhost:4000';
+// By default the API is on the machine that served this page, so a phone on the same Wi-Fi reaches it too.
+export const API_BASE = import.meta.env.VITE_API_BASE ?? `http://${window.location.hostname}:4000`;
 
 const TOKEN_KEY = 'eldercare.admin.token';
 

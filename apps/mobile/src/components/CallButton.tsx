@@ -13,7 +13,7 @@ import { colors, rd } from '../styles';
  * Voice and video call buttons for someone on the care team. Same lookup as MessageButton:
  * give personId when known, otherwise the person is found by role, name and senior.
  */
-export function CallButton({ personId, seniorId, role, name, compact }: { personId?: string; seniorId?: string; role: DmRole; name?: string; compact?: boolean }) {
+export function CallButton({ personId, riderId, seniorId, role, name, compact }: { personId?: string; riderId?: string; seniorId?: string; role: DmRole; name?: string; compact?: boolean }) {
   const { startCall, phase } = useCall();
   const { data, user } = useMobile();
   const [busy, setBusy] = useState(false);
@@ -25,8 +25,8 @@ export function CallButton({ personId, seniorId, role, name, compact }: { person
     const result = await apiCall<{ people: DmPerson[] }>('GET', '/dm/people');
     setBusy(false);
     const seniorName = seniorId ? data.seniors.find((item) => item.id === seniorId)?.name : undefined;
-    const found = findPerson(result.data?.people ?? [], { personId, role, name, seniorName }, user?.id);
-    if (!found) return setProblem(result.error ?? 'This person is not on your care team yet.');
+    const found = findPerson(result.data?.people ?? [], { personId, riderId, seniorId, role, name, seniorName }, user?.id);
+    if (!found?.canCall) return setProblem(result.error ?? 'Calls open once you are connected.');
     void startCall({ id: found.id, name: found.name, role: found.role }, video);
   };
 

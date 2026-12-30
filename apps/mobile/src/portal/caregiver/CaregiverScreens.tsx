@@ -6,11 +6,14 @@ import type { CareTask, MedicationStatus, TaskStatus, VitalMetric } from '@elder
 import { AddMedicineModal } from './AddMedicineModal';
 import { apiCall, apiText } from '../../api/client';
 import { MobileRole, useActiveSenior, useMobile } from '../../state/AppProvider';
-import { EditSeniorModal, InviteModal, NoSeniorYet } from './SeniorSetup';
+import { EditSeniorModal, NoSeniorYet } from './SeniorSetup';
+import { MessageButton } from '../../components/MessageButton';
+import { useDm } from '../../state/dm';
 import { CircleModal } from './CircleModal';
 import { FinishErrandModal } from './FinishErrandModal';
 import { RiderPickerModal } from './RiderPickerModal';
 import { RateRider, RiderUpdate } from '../shared/RiderUpdate';
+import { stageOf } from '../../components/BillCard';
 import { EmergencyCardModal } from '../shared/EmergencyCardModal';
 import { CardPaymentModal } from './CardPaymentModal';
 import { Avatar, Badge, Button, Card, Field, EmptyState, MenuRow, Screen, SectionTitle, StatRow, Tabs } from '../../components/ui';
@@ -43,6 +46,7 @@ function toneFor(status: string): 'green' | 'amber' | 'red' | 'blue' | 'neutral'
 
 export function CaregiverHome({ onNavigate }: { onNavigate: (screen: string) => void }) {
   const { data, call, refresh } = useMobile();
+  const { openFind } = useDm();
   const [seniorId, setSeniorId] = useActiveSenior();
   const [approving, setApproving] = useState<{ id: string; title: string; estimatedAmount: number } | null>(null);
   const [finishing, setFinishing] = useState<{ id: string; title: string; estimatedAmount: number } | null>(null);
@@ -80,6 +84,7 @@ export function CaregiverHome({ onNavigate }: { onNavigate: (screen: string) => 
   return (
     <Screen title="CareHub" subtitle="Good evening · here is today's care">
       <SeniorChips value={seniorId} onChange={setSeniorId} />
+      <MenuRow icon="person-search" label="Find & Connect" hint="Seniors and riders you can message" onPress={openFind} />
       <Card>
         <View style={styles.rowBetween}>
           <View style={styles.row}>
@@ -104,15 +109,20 @@ export function CaregiverHome({ onNavigate }: { onNavigate: (screen: string) => 
             <Card key={item.id}>
               <View style={styles.rowBetween}>
                 <Text style={[styles.strong, { flex: 1 }]}>{item.title}</Text>
-                <Badge label={`$${item.estimatedAmount.toFixed(2)}`} tone="blue" />
+                {item.estimatedAmount > 0 ? <Badge label={`$${item.estimatedAmount.toFixed(2)}`} tone="blue" /> : null}
               </View>
               <Text style={styles.hint}>{item.description || 'Concierge request'}</Text>
               {item.sentTo ? <Text style={styles.nextDose}>Sent to {item.sentTo.role === 'rider' ? `rider ${item.sentTo.name} (preferred)` : item.sentTo.name}</Text> : null}
+              <MessageButton role="senior" seniorId={item.seniorId} />
               <View style={styles.row}>
-                <Button
-                  title="Approve and add card"
-                  onPress={() => setApproving({ id: item.id, title: item.title, estimatedAmount: item.estimatedAmount })}
-                />
+                {item.estimatedAmount > 0 ? (
+                  <>
+                    <Button title="Pay with card" onPress={() => setApproving({ id: item.id, title: item.title, estimatedAmount: item.estimatedAmount })} />
+                    <Button title="Pay on delivery" variant="secondary" onPress={() => void call('POST', `/concierge/requests/${item.id}/approve`, { method: 'cod' })} />
+                  </>
+                ) : (
+                  <Button title="Accept" onPress={() => void call('POST', `/concierge/requests/${item.id}/approve`, { method: 'cod' })} />
+                )}
                 <Button title="Decline" variant="secondary" onPress={() => cancelRequest(item.id, item.title)} />
               </View>
             </Card>
@@ -127,9 +137,9 @@ export function CaregiverHome({ onNavigate }: { onNavigate: (screen: string) => 
             <Card key={item.id}>
               <View style={styles.rowBetween}>
                 <Text style={[styles.strong, { flex: 1 }]}>{item.title}</Text>
-                <Badge label={item.status === 'HOLD_AUTHORIZED' ? 'Approved' : item.status === 'RIDER_ASSIGNED' ? 'Rider on the way' : item.status === 'FULFILLMENT_IN_PROGRESS' ? 'Rider shopping' : item.status === 'RECEIPT_PENDING_VERIFY' ? 'Rider at the door' : 'Finishing up'} tone="blue" />
+                <Badge label={stageOf(item)} tone="blue" />
               </View>
-              <Text style={styles.hint}>About ${item.estimatedAmount.toFixed(2)}</Text>
+              {item.estimatedAmount > 0 ? <Text style={styles.hint}>${item.estimatedAmount.toFixed(2)}</Text> : null}
               {item.sentTo?.role === 'rider' && item.status === 'HOLD_AUTHORIZED' ? <Text style={styles.nextDose}>The senior asked for {item.sentTo.name}</Text> : null}
               <RiderUpdate request={item} canDecide />
               {item.status === 'HOLD_AUTHORIZED' ? (
@@ -551,7 +561,6 @@ export function TasksScreen() {
 export function MoreScreen({ onNavigate }: { onNavigate: (screen: string) => void }) {
   const { logout, online, data } = useMobile();
   const [seniorId] = useActiveSenior();
-  const [inviting, setInviting] = useState(false);
   const [editing, setEditing] = useState(false);
   const [circleOpen, setCircleOpen] = useState(false);
   const activeSenior = data.seniors.find((item) => item.id === seniorId);
@@ -572,23 +581,19 @@ export function MoreScreen({ onNavigate }: { onNavigate: (screen: string) => voi
     <Screen title="More" subtitle={online ? 'Connected' : 'Offline · check the connection'}>
       <Card>
         <Text style={styles.strong}>Care circle</Text>
-        <Text style={styles.hint}>Manage the senior you are linked to, and invite a family member or caregiver with a one-time code.</Text>
+        <Text style={styles.hint}>Manage the senior you care for and the people on their team.</Text>
         {activeSenior ? (
           <>
             <Button title={`Edit ${activeSenior.name}’s profile`} variant="secondary" onPress={() => setEditing(true)} />
-            <Button title={`Invite someone to ${activeSenior.name}’s care`} variant="secondary" onPress={() => setInviting(true)} />
           </>
         ) : (
-          <Text style={styles.hint}>No senior is linked to your account yet. Join one with an invite code from a family member.</Text>
+          <Text style={styles.hint}>No senior is linked to your account yet. Connect with them, then ask them to add you to their care team.</Text>
         )}
-        <Button title="Members & join with a code" variant="secondary" onPress={() => setCircleOpen(true)} />
+        <Button title="Members and riders" variant="secondary" onPress={() => setCircleOpen(true)} />
       </Card>
       <CircleModal visible={circleOpen} seniorId={activeSenior?.id ?? ''} seniorName={activeSenior?.name ?? 'this circle'} onClose={() => setCircleOpen(false)} />
       {activeSenior ? (
         <EditSeniorModal visible={editing} senior={activeSenior} onClose={() => setEditing(false)} onSaved={() => setEditing(false)} />
-      ) : null}
-      {activeSenior ? (
-        <InviteModal visible={inviting} seniorId={activeSenior.id} seniorName={activeSenior.name} onClose={() => setInviting(false)} />
       ) : null}
       {items.map((item) => (
         <MenuRow

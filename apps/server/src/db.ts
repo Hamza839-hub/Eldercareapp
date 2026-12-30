@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
+import pg from 'pg';
 import {
   emptyState,
   type AppState,
@@ -10,7 +11,6 @@ import {
   type ChatMessage,
   type DirectMessage,
   type DmConnection,
-  type CircleRole,
   type Membership,
   type ProviderSuggestion,
   type Role,
@@ -34,21 +34,11 @@ export interface AccountRecord {
   disabled?: boolean;
   /** Custom profile picture as a small image data URL. Absent until the person adds one. */
   photo?: string;
+  /** City or area, shown in Find & Connect. */
+  city?: string;
   /** Live location sharing for caregivers (seniors and riders share through their own endpoints). */
   share?: { until: string | null; position?: { lat: number; lng: number; accuracy?: number; at: string } };
   createdAt: string;
-}
-
-/** A one-time code a caregiver creates to link a parent or family member to a senior profile. */
-export interface Invite {
-  code: string;
-  seniorId: string;
-  role: 'parent' | 'caregiver' | 'rider';
-  /** Circle role the invited person gets when they join: active caregiver, family observer or provider. */
-  circleRole?: CircleRole;
-  createdBy: string;
-  expiresAt: string;
-  usedBy?: string;
 }
 
 /**
@@ -64,7 +54,7 @@ export interface PendingSignup {
   passwordHash: string;
   phone: string;
   dateOfBirth?: string;
-  inviteCode?: string;
+  city?: string;
   createdAt: string;
   expiresAt: string;
   failedAttempts: number;
@@ -80,7 +70,6 @@ export interface Database {
   secret?: string;
   state: AppState;
   accounts: AccountRecord[];
-  invites: Invite[];
   /** Who can act on which senior, and in what circle role. Source of truth for care-circle permissions. */
   memberships: Membership[];
   shifts: Shift[];
@@ -114,7 +103,6 @@ export const db: Database = {
   secret: undefined,
   state: emptyState(),
   accounts: [],
-  invites: [],
   memberships: [],
   shifts: [],
   trips: [],
@@ -138,7 +126,6 @@ const KEYS = [
   'secret',
   'state',
   'accounts',
-  'invites',
   'pendingSignups',
   'servicePrices',
   'memberships',
@@ -156,7 +143,34 @@ const KEYS = [
 ] as const;
 type Key = (typeof KEYS)[number];
 
-let pg: PGlite | undefined;
+/** The two storage engines share this tiny surface: embedded PGlite (local) or a hosted Postgres such as Neon (DATABASE_URL). */
+interface Sql {
+  exec(sql: string): Promise<unknown>;
+  query<T>(sql: string, params?: unknown[]): Promise<{ rows: T[] }>;
+  close(): Promise<void>;
+}
+
+/** True when a hosted Postgres is configured. Free hosts wipe local disks, so hosted deployments must use it. */
+export const USING_HOSTED_DB = Boolean(process.env.DATABASE_URL);
+
+function openHosted(url: string): Sql {
+  const pool = new pg.Pool({
+    connectionString: url,
+    max: 3,
+    connectionTimeoutMillis: 15_000,
+    idleTimeoutMillis: 30_000,
+    // Neon and most hosted Postgres require TLS. Local URLs (localhost) do not.
+    ssl: /localhost|127\.0\.0\.1/.test(url) ? undefined : { rejectUnauthorized: false },
+  });
+  pool.on('error', (error) => console.error('[db] idle connection error:', error.message));
+  return {
+    exec: (sql) => pool.query(sql),
+    query: (sql, params) => pool.query(sql, params as unknown[]) as unknown as Promise<{ rows: never[] }>,
+    close: () => pool.end(),
+  };
+}
+
+let pg_: Sql | undefined;
 const lastWritten = new Map<Key, string>();
 let writing: Promise<void> = Promise.resolve();
 
@@ -166,9 +180,16 @@ function valueOf(key: Key): unknown {
 
 /** Opens (or creates) the PGlite database and loads the working set. Call once, before the server listens. */
 export async function openDatabase(): Promise<void> {
-  if (pg) return;
-  mkdirSync(PGDATA_DIR, { recursive: true });
-  pg = new PGlite(PGDATA_DIR);
+  if (pg_) return;
+  if (process.env.DATABASE_URL) {
+    pg_ = openHosted(process.env.DATABASE_URL);
+    console.log('[db] using hosted Postgres (DATABASE_URL)');
+  } else {
+    mkdirSync(PGDATA_DIR, { recursive: true });
+    pg_ = new PGlite(PGDATA_DIR) as unknown as Sql;
+    console.log(`[db] using local PGlite at ${PGDATA_DIR}`);
+  }
+  const pg = pg_;
   await pg.exec(`
     CREATE TABLE IF NOT EXISTS app_kv (
       key text PRIMARY KEY,
@@ -197,6 +218,7 @@ export async function openDatabase(): Promise<void> {
  */
 export function flushDatabase(): Promise<void> {
   writing = writing.then(async () => {
+    const pg = pg_;
     if (!pg) return;
     for (const key of KEYS) {
       const json = JSON.stringify(valueOf(key) ?? null);
@@ -208,16 +230,19 @@ export function flushDatabase(): Promise<void> {
       );
       lastWritten.set(key, json);
     }
+  }).catch((error) => {
+    // A failed write (a dropped connection, say) must not break the queue: the next flush retries the same changes.
+    console.error('[db] write failed, will retry:', error instanceof Error ? error.message : error);
   });
   return writing;
 }
 
 /** Flushes pending changes and closes PGlite. Called on shutdown. */
 export async function closeDatabase(): Promise<void> {
-  if (!pg) return;
+  if (!pg_) return;
   await flushDatabase();
-  await pg.close();
-  pg = undefined;
+  await pg_.close();
+  pg_ = undefined;
 }
 
 // Save changes every second. Shutdown waits for the last write before exiting.

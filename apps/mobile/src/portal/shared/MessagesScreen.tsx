@@ -1,13 +1,15 @@
 import { themed } from '../../theme';
 import { useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import type { DmPerson, DmThread } from '@eldercare/shared';
+import type { DmThread } from '@eldercare/shared';
 import { apiCall } from '../../api/client';
 import { useDm } from '../../state/dm';
+import { useMobile } from '../../state/AppProvider';
+import { linkNote } from '../../lib/linkNote';
 import { Avatar, Button, Card, EmptyState, Screen } from '../../components/ui';
-import { OnlineDot, RoleTag, shortTime } from '../../components/DmBits';
-import { RequestModal } from '../../components/MessageButton';
+import { ConnectionBanner, OnlineDot, RoleTag, shortTime } from '../../components/DmBits';
+import { FindScreen } from './FindScreen';
 import { colors, radius, spacing, rd } from '../../styles';
 import { ChatScreen } from './ChatScreen';
 import { DirectChatScreen } from './DirectChatScreen';
@@ -16,7 +18,7 @@ import { AI_NAME, AiBadge, AiChatScreen } from './AiChatScreen';
 const initials = (name: string) => name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase();
 
 function ThreadRow({ thread, onPress, note }: { thread: DmThread; onPress: () => void; note?: string }) {
-  const preview = note ?? (thread.lastMessage ? `${thread.lastMessage.fromMe ? 'You: ' : ''}${thread.lastMessage.text}` : 'No messages yet');
+  const preview = note ?? (thread.lastMessage ? `${thread.lastMessage.fromMe ? 'You: ' : ''}${thread.lastMessage.text}` : 'Connected · say hello');
   return (
     <TouchableOpacity style={styles.row} activeOpacity={0.7} onPress={onPress} accessibilityRole="button" accessibilityLabel={`Chat with ${thread.other.name}`}>
       <View>
@@ -38,18 +40,42 @@ function ThreadRow({ thread, onPress, note }: { thread: DmThread; onPress: () =>
   );
 }
 
-/** The Chat tab: pinned care team chat, direct chats and the requests inbox. */
+/** A request waiting for an answer, with the answer right on the row. */
+function RequestRow({ thread, onOpen, onAccepted }: { thread: DmThread; onOpen: () => void; onAccepted: () => void }) {
+  const { refreshThreads } = useDm();
+  const { role } = useMobile();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const respond = async (action: 'accept' | 'decline') => {
+    setBusy(true);
+    const result = await apiCall('POST', `/dm/connections/${thread.connectionId}/${action}`);
+    setError(result.error ?? '');
+    await refreshThreads();
+    setBusy(false);
+    if (!result.error && action === 'accept') onAccepted();
+  };
+  return (
+    <View>
+      <ThreadRow thread={thread} note={thread.lastMessage?.text ?? 'Wants to connect'} onPress={onOpen} />
+      <Text style={[styles.preview, styles.answers]}>{linkNote(role, thread.other.role)}</Text>
+      <View style={styles.answers}>
+        <View style={styles.grow}><Button title="Accept" variant="success" disabled={busy} onPress={() => void respond('accept')} /></View>
+        <View style={styles.grow}><Button title="Decline" variant="secondary" disabled={busy} onPress={() => void respond('decline')} /></View>
+      </View>
+      {error ? <Text style={[styles.errorText, styles.answers]}>{error}</Text> : null}
+    </View>
+  );
+}
+
+/** The Chat tab: pinned care team chat, direct chats, the requests inbox and Find & Connect. */
 export function MessagesScreen() {
-  const { chats, requests, sent, pendingRequestCount, activeConnectionId, openChat, closeChat } = useDm();
+  const { chats, requests, sent, pendingRequestCount, activeConnectionId, openChat, closeChat, finding, openFind, closeFind, problem, reconnect } = useDm();
   const [tab, setTab] = useState<'chats' | 'unread' | 'requests'>('chats');
   const [team, setTeam] = useState(false);
   const [ai, setAi] = useState(false);
-  const [picker, setPicker] = useState(false);
-  const [people, setPeople] = useState<DmPerson[] | null>(null);
-  const [target, setTarget] = useState<DmPerson | null>(null);
-  const [error, setError] = useState('');
 
   if (activeConnectionId) return <DirectChatScreen connectionId={activeConnectionId} onBack={closeChat} />;
+  if (finding) return <FindScreen onBack={closeFind} />;
   if (ai) return <AiChatScreen onBack={() => setAi(false)} />;
   if (team) {
     return (
@@ -63,27 +89,9 @@ export function MessagesScreen() {
     );
   }
 
-  const openPicker = async () => {
-    setPicker(true);
-    setPeople(null);
-    setError('');
-    const result = await apiCall<{ people: DmPerson[] }>('GET', '/dm/people');
-    if (result.error) setError(result.error);
-    setPeople(result.data?.people ?? []);
-  };
-
-  const choose = (person: DmPerson) => {
-    setPicker(false);
-    if (person.connectionId) {
-      if (person.status === 'accepted') openChat(person.connectionId);
-      else setTab('requests');
-    } else {
-      setTarget(person);
-    }
-  };
-
   return (
-    <Screen title="Chat" subtitle="Your care team and direct messages" headerRight={<Button title="New message" variant="secondary" onPress={() => void openPicker()} />}>
+    <Screen title="Chat" subtitle="Your care team and direct messages" onRefresh={reconnect} headerRight={<Button title="Find & Connect" variant="secondary" onPress={openFind} />}>
+      <ConnectionBanner problem={problem} />
       <View style={styles.pills}>
         <TouchableOpacity style={[styles.pill, tab === 'chats' && styles.pillOn]} onPress={() => setTab('chats')} accessibilityRole="button" accessibilityState={{ selected: tab === 'chats' }}>
           <Text style={[styles.pillText, tab === 'chats' && styles.pillTextOn]}>Chats</Text>
@@ -152,7 +160,7 @@ export function MessagesScreen() {
             </TouchableOpacity>
           </Card>
           {chats.length === 0 ? (
-            <Card><EmptyState icon="chat-bubble-outline" title="No direct chats yet" hint="Tap New message to write to someone on your care team." /></Card>
+            <Card><EmptyState icon="chat-bubble-outline" title="No direct chats yet" hint="Find a person and connect. The chat opens when they accept." actionTitle="Find & Connect" onAction={openFind} /></Card>
           ) : (
             <Card style={styles.card}>
               {(tab === 'unread' ? chats.filter((thread) => thread.unread > 0) : chats).map((thread) => <ThreadRow key={thread.connectionId} thread={thread} onPress={() => openChat(thread.connectionId)} />)}
@@ -161,12 +169,12 @@ export function MessagesScreen() {
         </>
       ) : (
         <>
-          {requests.length === 0 && sent.length === 0 ? <Card><EmptyState icon="mark-email-unread" title="No requests" hint="When someone on your team wants to chat, it shows here." /></Card> : null}
+          {requests.length === 0 && sent.length === 0 ? <Card><EmptyState icon="mark-email-unread" title="No requests" hint="When someone wants to connect with you, it shows here." /></Card> : null}
           {requests.length > 0 ? (
             <>
-              <Text style={styles.section}>Wants to chat with you</Text>
+              <Text style={styles.section}>Wants to connect with you</Text>
               <Card style={styles.card}>
-                {requests.map((thread) => <ThreadRow key={thread.connectionId} thread={thread} onPress={() => openChat(thread.connectionId)} />)}
+                {requests.map((thread) => <RequestRow key={thread.connectionId} thread={thread} onOpen={() => openChat(thread.connectionId)} onAccepted={() => setTab('chats')} />)}
               </Card>
             </>
           ) : null}
@@ -180,38 +188,6 @@ export function MessagesScreen() {
           ) : null}
         </>
       )}
-
-      <Modal visible={picker} animationType="slide" transparent onRequestClose={() => setPicker(false)}>
-        <View style={styles.backdrop}>
-          <View style={styles.sheet}>
-            <Text style={styles.sheetTitle}>New message</Text>
-            <ScrollView style={styles.sheetList}>
-              {people === null ? <Text style={styles.preview}>Loading your care team…</Text> : null}
-              {error ? <Text style={styles.errorText}>{error}</Text> : null}
-              {people && people.length === 0 && !error ? <Text style={styles.preview}>No one on your care team can be messaged yet.</Text> : null}
-              {people?.map((person) => (
-                <TouchableOpacity key={person.id} style={styles.row} onPress={() => choose(person)} activeOpacity={0.7} accessibilityRole="button">
-                  <View>
-                    <Avatar initials={initials(person.name)} photo={person.photo} size={42} />
-                    <View style={styles.dotPos}><OnlineDot online={person.online} /></View>
-                  </View>
-                  <View style={styles.grow}>
-                    <View style={styles.nameLine}>
-                      <Text style={styles.name} numberOfLines={1}>{person.name}</Text>
-                      <RoleTag role={person.role} />
-                    </View>
-                    <Text style={styles.preview} numberOfLines={1}>
-                      {person.status === 'pending' ? 'Request pending' : person.status === 'accepted' ? 'Open chat' : person.context ?? ''}
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-            <Button title="Close" variant="ghost" onPress={() => setPicker(false)} />
-          </View>
-        </View>
-      </Modal>
-      <RequestModal person={target} onClose={() => setTarget(null)} />
     </Screen>
   );
 }
@@ -249,9 +225,6 @@ const styles = themed(() => StyleSheet.create({
   aiTag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: rd(999), backgroundColor: colors.purpleSoft },
   aiTagText: { fontSize: 12, fontWeight: '800', color: colors.purpleInk },
   teamIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.blueSoft, alignItems: 'center', justifyContent: 'center' },
-  backdrop: { flex: 1, backgroundColor: 'rgba(16,42,67,0.5)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.card, borderTopLeftRadius: rd(20), borderTopRightRadius: rd(20), padding: 20, gap: 8 },
-  sheetList: { maxHeight: 380 },
-  sheetTitle: { fontSize: 19, fontWeight: '800', color: colors.text },
+  answers: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: 14, paddingBottom: 12 },
   errorText: { color: colors.red, fontSize: 14 },
 }));
